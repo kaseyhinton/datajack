@@ -17,10 +17,11 @@ fn main() {
         Some("levels") => levels(),
         Some("research") => research(),
         Some("library") => library(),
+        Some("file") => file(&args[1..]),
         Some("browser") => {
             datajack::browser::open("https://www.nps.gov/articles/howglaciersmove.htm").unwrap()
         }
-        _ => eprintln!("Trials: link, topics, levels, research, library, browser"),
+        _ => eprintln!("Trials: link, topics, levels, research, library, file <path>, browser"),
     }
 }
 
@@ -216,5 +217,33 @@ fn library() {
             }
             Err(p) => format!("{p:?}"),
         });
+    }
+}
+
+fn file(paths: &[String]) {
+    use datajack::books::FileReader;
+    let folder = std::env::current_exe().unwrap();
+    let program = folder
+        .ancestors()
+        .map(|d| d.join(format!("datajack{}", std::env::consts::EXE_SUFFIX)))
+        .find(|p| p.is_file())
+        .expect("build datajack first");
+    let reader = FileReader::with_program(program);
+    for path in paths {
+        let start = std::time::Instant::now();
+        let took = |s: std::time::Instant| s.elapsed().as_secs_f32();
+        match reader.read(path.as_ref(), &Cancel::default()) {
+            Ok(b) => {
+                let count = b.text.chars().count();
+                let middle: String = b.text.chars().skip(count / 2).take(300).collect();
+                println!(
+                    "{path} ({:.1}s)\n  {} / {:?}, {count} letters\n  {middle:?}",
+                    took(start),
+                    b.title,
+                    b.author
+                );
+            }
+            Err(p) => println!("{path} ({:.1}s)\n  {p:?}: {}", took(start), p.message()),
+        }
     }
 }

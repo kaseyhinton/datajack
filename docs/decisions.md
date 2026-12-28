@@ -61,3 +61,11 @@ programs that use it get blocked. So:
   that file for programs and renew it weekly. DataJack keeps a copy (6 MB) for seven days.
 - **Books come from one of its mirror sites**, one at a time, only when the learner picks one.
 - Its books are cleared for the United States. Other countries may differ.
+
+## Book files (Story #14)
+
+- **PDFs are read in a separate process**, page by page. The PDF library can crash on odd files,
+  and this way it cannot take the app down.
+- **A PDF with pictures and almost no letters counts as scanned**, even if it has page numbers.
+- E-books are read with a small reader of our own, because the ready-made one has a licence (GPL)
+  that would bind the whole app.

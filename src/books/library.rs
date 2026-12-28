@@ -185,7 +185,9 @@ fn look_up(catalog: &[u8], title: &str, author: &str) -> Vec<Match> {
 
     let mut found: Vec<((u8, bool, u32), Match)> = Vec::new();
     // A damaged row is skipped. It must not end the search.
-    let mut reader = csv::ReaderBuilder::new().flexible(true).from_reader(catalog);
+    let mut reader = csv::ReaderBuilder::new()
+        .flexible(true)
+        .from_reader(catalog);
     let Ok(headers) = reader.byte_headers().cloned() else {
         return Vec::new();
     };

@@ -102,3 +102,11 @@ Trial: [trials/research.md](trials/research.md)
 - [x] The full text of the chosen book is fetched (live: War and Peace, 3.3 million letters, in
   17 seconds; test: a download that is cut short is refused)
 - [x] Reports whether there was no match or the site could not be reached (live, test)
+
+### Story #14: Read a book file the learner adds
+
+- [x] Reads the text of EPUB, PDF and plain text files (live: a Project Gutenberg e-book, a
+  typeset paper, a page printed from a browser; test)
+- [x] The learner's file is never changed (test: also with a read-only file)
+- [x] A locked, damaged or empty file gives a clear reason (test, for each type)
+- [x] A PDF of scanned pictures is reported as not readable (test)
