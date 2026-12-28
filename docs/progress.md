@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #5
+**Next:** Story #6
 
 ## Could not check
 
@@ -37,3 +37,11 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 - [x] The explanation appears on the same screen, under the topic name (live, test)
 - [x] The learner can stop waiting and enter a different topic (live, test)
 - [x] If something goes wrong, a plain message says what to do next (live with no connection, test)
+
+### Story #5: Help the learner set up Claude when it is not ready
+
+- [x] Not installed: steps to install it (live with Claude hidden, test)
+- [x] Not signed in: steps to sign in (live with an empty Claude settings folder, test)
+- [x] "Check again" looks for Claude without restarting (live, test)
+- [x] Once Claude is ready, the learner goes to the main screen (live: Claude "installed" while
+  the app was open; test: signed in while the app was open)

@@ -74,3 +74,43 @@ fn quitting_does_not_leave_claude_running() {
     d.app.shut_down();
     assert!(start.elapsed() < std::time::Duration::from_secs(2));
 }
+
+#[test]
+fn a_missing_sign_in_shows_the_steps_until_claude_is_ready() {
+    let mode = std::env::temp_dir().join(format!("datajack-mode-{}", std::process::id()));
+    std::fs::write(&mode, "signed-out").unwrap();
+    let mut d = Desk::new(&[("FAKE_CLAUDE", &format!("@{}", mode.display()))]);
+    d.app.check_claude();
+    d.wait()
+        .sees("not signed in")
+        .sees("claude auth login")
+        .sees_no("install.");
+    d.press(KeyCode::Char('c')).wait().sees("not ready yet");
+    std::fs::write(&mode, "write").unwrap();
+    d.press(KeyCode::Enter)
+        .wait()
+        .sees("What do you want to learn about?");
+    std::fs::remove_file(mode).unwrap();
+}
+
+#[test]
+fn losing_the_sign_in_part_way_keeps_the_topic() {
+    let mut d = Desk::new(&[("FAKE_CLAUDE", "signed-out")]);
+    d.typed("volcanoes")
+        .press(KeyCode::Enter)
+        .wait()
+        .sees("claude auth login");
+    assert_eq!(d.app.topic.text(), "volcanoes");
+}
+
+#[test]
+fn a_missing_claude_shows_how_to_install_it() {
+    let claude = datajack::claude::Claude::with_program("no-such-folder/claude", &[]);
+    let mut d = Desk::new(&[]);
+    d.app = datajack::ui::App::new(claude, datajack::ui::Colors::Full);
+    d.app.check_claude();
+    d.wait()
+        .sees("not installed")
+        .sees("https://claude.ai/install")
+        .sees_no("auth login");
+}

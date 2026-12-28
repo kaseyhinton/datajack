@@ -7,7 +7,11 @@ use std::time::Duration;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let mode = std::env::var("FAKE_CLAUDE").unwrap_or_default();
+    let mut mode = std::env::var("FAKE_CLAUDE").unwrap_or_default();
+    // "@file" reads the behaviour from a file, so a test can change it part way.
+    if let Some(file) = mode.strip_prefix('@') {
+        mode = std::fs::read_to_string(file).unwrap().trim().to_string();
+    }
 
     if args.starts_with(&["auth".into(), "status".into()]) {
         let signed_in = mode != "signed-out";

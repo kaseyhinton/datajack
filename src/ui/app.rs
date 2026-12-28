@@ -8,11 +8,13 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModif
 
 use super::input::TextInput;
 use super::theme::{Colors, Theme};
-use crate::claude::{Cancel, Claude, Problem, Progress};
+use crate::claude::{Cancel, Claude, Problem, Progress, Status};
 use crate::teach::{Explainer, Explanation};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
+    /// How to get Claude ready.
+    Setup,
     Learn,
 }
 
@@ -24,6 +26,7 @@ pub enum Act {
     Explain,
     Stop,
     Retry,
+    CheckAgain,
 }
 
 impl Act {
@@ -36,12 +39,15 @@ impl Act {
 /// Work going on in the background.
 pub struct Job {
     id: u64,
+    /// The learner is not waiting for this.
+    quiet: bool,
     pub cancel: Cancel,
     pub progress: Progress,
     pub started: Instant,
 }
 
 enum Done {
+    Checked(Status),
     Explained(Result<Explanation, Problem>),
 }
 
@@ -83,7 +89,12 @@ pub struct App {
     pub asked: String,
     pub explanation: Option<Explanation>,
     pub problem: Option<Problem>,
+    /// What the last look for Claude found.
+    pub status: Status,
+    /// How many times the learner chose "Check again".
+    pub checks: usize,
 
+    claude: Claude,
     explainer: Explainer,
     next_job: u64,
     /// Held by every piece of background work until it has really ended.
@@ -108,12 +119,20 @@ impl App {
             asked: String::new(),
             explanation: None,
             problem: None,
-            explainer: Explainer::new(claude),
+            status: Status::Ready,
+            checks: 0,
+            explainer: Explainer::new(claude.clone()),
+            claude,
             next_job: 0,
             working: Arc::new(()),
             tx,
             rx,
         }
+    }
+
+    /// The work the learner is waiting for.
+    pub fn waiting(&self) -> Option<&Job> {
+        self.job.as_ref().filter(|j| !j.quiet)
     }
 
     // ---- What can be done right now ----
@@ -122,9 +141,10 @@ impl App {
     pub fn actions(&self) -> Vec<Act> {
         let mut acts = Vec::new();
         match self.screen {
+            Screen::Setup => acts.push(Act::CheckAgain),
             Screen::Learn => {
                 acts.extend([Act::Topic, Act::Explain]);
-                if self.job.is_some() {
+                if self.waiting().is_some() {
                     acts.push(Act::Stop);
                 } else if self.problem.is_some() {
                     acts.push(Act::Retry);
@@ -138,6 +158,7 @@ impl App {
     pub fn hotkey(&self, act: Act) -> Option<char> {
         match act {
             Act::Retry => Some('r'),
+            Act::CheckAgain => Some('c'),
             _ => None,
         }
     }
@@ -217,7 +238,7 @@ impl App {
     }
 
     fn escape(&mut self) {
-        if self.job.is_some() {
+        if self.waiting().is_some() {
             self.run(Act::Stop);
         }
     }
@@ -238,6 +259,10 @@ impl App {
                 }
             }
             Act::Retry => self.explain(),
+            Act::CheckAgain => {
+                self.checks += 1;
+                self.check_claude();
+            }
             Act::Stop => {
                 self.stop_job();
                 // Ready for a different topic: typing replaces the old one.
@@ -254,6 +279,34 @@ impl App {
         if !acts.contains(&self.focus) {
             self.focus = acts[0];
         }
+    }
+
+    /// Looks for Claude in the background.
+    pub fn check_claude(&mut self) {
+        let claude = self.claude.clone();
+        self.start(move |_, _| Done::Checked(claude.status()));
+        if let Some(job) = &mut self.job {
+            job.quiet = true;
+        }
+    }
+
+    fn show(&mut self, screen: Screen) {
+        self.screen = screen;
+        self.scroll = 0;
+        self.goal = Goal::Stay;
+        self.focus = self.actions()[0];
+    }
+
+    /// Shows the setup steps if that is what the problem needs.
+    fn needs_setup(&mut self, problem: &Problem) -> bool {
+        self.status = match problem {
+            Problem::NotInstalled => Status::NotInstalled,
+            Problem::NotSignedIn => Status::NotSignedIn,
+            _ => return false,
+        };
+        self.checks = 0;
+        self.show(Screen::Setup);
+        true
     }
 
     fn explain(&mut self) {
@@ -279,6 +332,7 @@ impl App {
         let cancel = Cancel::default();
         self.job = Some(Job {
             id,
+            quiet: false,
             cancel: cancel.clone(),
             progress: Progress::Thinking,
             started: Instant::now(),
@@ -332,6 +386,18 @@ impl App {
 
     fn finish(&mut self, done: Done) {
         match done {
+            Done::Checked(Status::Ready) => {
+                self.status = Status::Ready;
+                if self.screen == Screen::Setup {
+                    self.show(Screen::Learn);
+                }
+            }
+            Done::Checked(status) => {
+                self.status = status;
+                if self.screen != Screen::Setup {
+                    self.show(Screen::Setup);
+                }
+            }
             Done::Explained(Ok(e)) => {
                 self.explanation = Some(e);
                 self.topic.clear();
@@ -339,6 +405,9 @@ impl App {
                 self.goal = Goal::Anchor;
             }
             Done::Explained(Err(problem)) => {
+                if self.needs_setup(&problem) {
+                    return;
+                }
                 self.problem = Some(problem);
                 self.set_focus(Act::Retry);
             }

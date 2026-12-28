@@ -2,12 +2,13 @@
 
 use super::app::{Act, App, Screen};
 use super::doc::{Button, Doc};
-use crate::claude::Progress;
+use crate::claude::{Progress, Status};
 
 /// Builds the current screen for a given width.
 pub fn build(app: &App, width: usize) -> Doc {
     let mut doc = Doc::new(app.theme, width, app.focus);
     match app.screen {
+        Screen::Setup => setup(app, &mut doc),
         Screen::Learn => learn(app, &mut doc),
     }
     doc
@@ -24,7 +25,7 @@ fn button(app: &App, act: Act, label: &str) -> Button {
 /// The keys that work right now, for the bottom line.
 pub fn hints(app: &App) -> Vec<(&'static str, &'static str)> {
     let mut hints = Vec::new();
-    if app.job.is_some() {
+    if app.waiting().is_some() {
         hints.push(("Esc", "stop"));
     } else {
         hints.push((
@@ -40,6 +41,85 @@ pub fn hints(app: &App) -> Vec<(&'static str, &'static str)> {
     hints
 }
 
+/// The command that installs Claude Code, and the program to type it in.
+const INSTALL: (&str, &str) = if cfg!(windows) {
+    ("PowerShell", "irm https://claude.ai/install.ps1 | iex")
+} else {
+    (
+        "a terminal",
+        "curl -fsSL https://claude.ai/install.sh | bash",
+    )
+};
+
+fn setup(app: &App, doc: &mut Doc) {
+    doc.heading("Let's get Claude ready");
+    doc.blank();
+    doc.text("DataJack needs Claude Code on your computer to research and write.");
+    doc.blank();
+
+    let border = doc.theme.action();
+    let steps = |doc: &mut Doc, steps: &[(&str, Option<&str>)]| {
+        for (i, (say, command)) in steps.iter().enumerate() {
+            let text = doc.theme.text();
+            doc.marked(&format!("{}. ", i + 1), doc.theme.action(), say, text);
+            if let Some(command) = command {
+                doc.blank();
+                doc.marked("     ", text, command, doc.theme.good());
+                doc.blank();
+            }
+        }
+    };
+    if app.status == Status::NotSignedIn {
+        doc.card("Claude is installed, but not signed in", border, |doc| {
+            steps(
+                doc,
+                &[
+                    ("Open another terminal window. Leave this one open.", None),
+                    ("Type this and press Enter:", Some("claude auth login")),
+                    (
+                        "Sign in on the web page that opens. DataJack never sees your password.",
+                        None,
+                    ),
+                    ("Come back here and choose \"Check again\".", None),
+                ],
+            )
+        });
+    } else {
+        let (program, command) = INSTALL;
+        doc.card("Claude is not installed", border, |doc| {
+            steps(
+                doc,
+                &[
+                    (&format!("Open {program}. Leave this window open."), None),
+                    ("Paste this and press Enter:", Some(command)),
+                    ("Wait for it to say that Claude Code is installed.", None),
+                    ("Come back here and choose \"Check again\".", None),
+                ],
+            )
+        });
+        doc.note("You also need a Claude plan that includes Claude Code. See https://claude.com/product/claude-code");
+    }
+    doc.blank();
+    doc.buttons(&[button(app, Act::CheckAgain, "Check again")]);
+    if app.job.is_some() {
+        doc.note("Looking for Claude...");
+    } else if app.checks > 0 {
+        let warn = doc.theme.warn();
+        doc.styled(
+            &format!("Checked {}: not ready yet.", times(app.checks)),
+            warn,
+        );
+    }
+}
+
+fn times(n: usize) -> String {
+    match n {
+        1 => "once".into(),
+        2 => "twice".into(),
+        n => format!("{n} times"),
+    }
+}
+
 fn learn(app: &App, doc: &mut Doc) {
     doc.input(
         Act::Topic,
@@ -50,7 +130,7 @@ fn learn(app: &App, doc: &mut Doc) {
     doc.buttons(&[button(app, Act::Explain, "Explain it")]);
     doc.blank();
 
-    if app.job.is_some() {
+    if app.waiting().is_some() {
         doc.anchor = doc.lines.len();
         waiting(app, doc, &app.asked);
     } else if let Some(problem) = &app.problem {
@@ -78,7 +158,7 @@ fn learn(app: &App, doc: &mut Doc) {
 
 /// Shown while Claude works.
 fn waiting(app: &App, doc: &mut Doc, title: &str) {
-    let Some(job) = &app.job else { return };
+    let Some(job) = app.waiting() else { return };
     let seconds = job.started.elapsed().as_secs();
     let doing = match &job.progress {
         Progress::Thinking => "Claude is thinking".to_string(),
