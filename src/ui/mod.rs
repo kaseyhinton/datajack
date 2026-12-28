@@ -1,9 +1,11 @@
 //! The screens.
 
 mod app;
+mod books;
 mod doc;
 mod draw;
 mod input;
+mod picker;
 mod run;
 mod theme;
 mod views;

@@ -25,10 +25,14 @@ const TIME_LIMIT: Duration = Duration::from_secs(180);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Match {
     pub id: u32,
+    /// Other editions of the same book, in case this one has no text.
+    pub others: Vec<u32>,
     pub title: String,
     pub author: String,
     /// The language's short code, such as "en".
     pub language: String,
+    /// Whether the title is exactly what was asked for.
+    pub exact: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,6 +101,15 @@ impl Library {
         }
         // Some entries are only sound or pictures.
         Err(LibraryProblem::NoMatch)
+    }
+
+    /// The full text of a match, from the first edition that has one.
+    pub fn text_of(&self, book: &Match) -> Result<String, LibraryProblem> {
+        std::iter::once(&book.id)
+            .chain(book.others.iter().take(4))
+            .map(|id| self.text(*id))
+            .find(|t| *t != Err(LibraryProblem::NoMatch))
+            .unwrap_or(Err(LibraryProblem::NoMatch))
     }
 
     /// The catalog, from our copy if it is fresh.
@@ -218,14 +231,29 @@ fn look_up(catalog: &[u8], title: &str, author: &str) -> Vec<Match> {
             (rank, row.language != "en", row.id),
             Match {
                 id: row.id,
+                others: Vec::new(),
                 title: whole_title,
                 author: spell_authors(row.authors),
                 language: row.language.to_string(),
+                exact: rank == 0,
             },
         ));
     }
     found.sort_by_key(|(rank, _)| *rank);
-    found.into_iter().map(|(_, m)| m).collect()
+    let mut books: Vec<Match> = Vec::new();
+    for (_, m) in found {
+        // Editions that look the same in a list are one choice.
+        let same = books.iter_mut().find(|b| {
+            simplify(&b.title) == simplify(&m.title)
+                && b.author == m.author
+                && b.language == m.language
+        });
+        match same {
+            Some(book) => book.others.push(m.id),
+            None => books.push(m),
+        }
+    }
+    books
 }
 
 /// Lower case, no accents, no punctuation, and no "the" at the start.
@@ -318,6 +346,16 @@ The Ten Amendments\",en,United States,x,JK,x
 bad,row
 35,Text,1992-10-01,The Time Machine,en,\"Wells, H. G. (Herbert George), 1866-1946\",x,PR,x
 ";
+
+    #[test]
+    fn editions_that_look_the_same_are_one_choice() {
+        let more = format!(
+            "{SMALL}99,Text,x,The Time Machine,en,\"Wells, H. G. (Herbert George), 1866-1946\",x,PR,x\n"
+        );
+        let found = look_up(more.as_bytes(), "time machine", "");
+        assert_eq!(found.len(), 1);
+        assert_eq!((found[0].id, &found[0].others[..]), (35, &[99][..]));
+    }
 
     fn ids(title: &str, author: &str) -> Vec<u32> {
         look_up(SMALL.as_bytes(), title, author)

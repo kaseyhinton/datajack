@@ -3,8 +3,10 @@
 use ratatui::style::Modifier;
 
 use super::app::{Act, App, Screen};
+use super::books::LibraryState;
 use super::doc::{Button, Doc};
-use crate::claude::{Progress, Status};
+use crate::books::{LibraryProblem, MadeFrom, Summary, Trouble};
+use crate::claude::{Progress, Status, WebPage};
 use crate::teach::{Explanation, Level, Research};
 
 /// Builds the current screen for a given width.
@@ -12,6 +14,8 @@ pub fn build(app: &App, width: usize) -> Doc {
     let mut doc = Doc::new(app.theme, width, app.focus);
     match app.screen {
         Screen::Levels => levels(app, &mut doc),
+        Screen::Books => books(app, &mut doc),
+        Screen::AddFile => add_file(app, &mut doc),
         Screen::Setup => setup(app, &mut doc),
         Screen::Learn => learn(app, &mut doc),
     }
@@ -31,6 +35,8 @@ pub fn hints(app: &App) -> Vec<(&'static str, &'static str)> {
     let mut hints = Vec::new();
     if app.waiting().is_some() {
         hints.push(("Esc", "stop"));
+    } else if app.screen == Screen::AddFile {
+        hints.extend([("Enter", "choose"), ("Esc", "back")]);
     } else {
         hints.push((
             "Enter",
@@ -108,7 +114,7 @@ fn setup(app: &App, doc: &mut Doc) {
     }
     doc.blank();
     doc.buttons(&[button(app, Act::CheckAgain, "Check again")]);
-    if app.job.is_some() {
+    if app.busy() {
         doc.note("Looking for Claude...");
     } else if app.checks > 0 {
         let warn = doc.theme.warn();
@@ -187,24 +193,21 @@ fn explanation(app: &App, doc: &mut Doc, e: &Explanation) {
     sources(app, doc, &e.research);
 }
 
+fn pages_used(app: &App, doc: &mut Doc, pages: &[WebPage]) {
+    let border = doc.theme.line();
+    doc.card("Where this came from", border, |doc| {
+        for (i, page) in pages.iter().enumerate() {
+            let act = Act::Page(i);
+            doc.link(act, app.hotkey(act), &page.name, &page.url);
+        }
+        doc.note("Choose a page to open it in your web browser.");
+    });
+}
+
 /// The pages an answer was made from, or a clear mark that there are none.
 fn sources(app: &App, doc: &mut Doc, research: &Research) {
     let why = match research {
-        Research::Pages(pages) => {
-            let border = doc.theme.line();
-            doc.card("Where this came from", border, |doc| {
-                for (i, page) in pages.iter().enumerate() {
-                    doc.link(
-                        Act::Page(i),
-                        app.hotkey(Act::Page(i)),
-                        &page.name,
-                        &page.url,
-                    );
-                }
-                doc.note("Choose a page to open it in your web browser.");
-            });
-            return;
-        }
+        Research::Pages(pages) => return pages_used(app, doc, pages),
         Research::NothingFound => "Nothing useful was found on the web.",
         Research::NoWeb => "The web could not be reached.",
     };
@@ -249,6 +252,235 @@ fn levels(app: &App, doc: &mut Doc) {
     }
 }
 
+fn books(app: &App, doc: &mut Doc) {
+    let b = &app.books;
+    doc.heading("Get the main ideas of a book");
+    doc.blank();
+    let key = app.hotkey(Act::BookTitle);
+    doc.input(
+        Act::BookTitle,
+        key,
+        "Book title",
+        &b.title,
+        "Such as Frankenstein",
+    );
+    doc.input(
+        Act::BookAuthor,
+        None,
+        "Author (if you know it)",
+        &b.author,
+        "",
+    );
+    let mut row = vec![button(app, Act::GetSummary, "Get summary")];
+    if !b.needs_a_file() {
+        row.push(button(app, Act::OwnFile, "Use my own file"));
+    }
+    doc.buttons(&row);
+    doc.blank();
+    doc.anchor = doc.lines.len();
+    if app.waiting().is_some() {
+        waiting(app, doc, &b.asked);
+        return;
+    }
+    if let Some(trouble) = &b.trouble {
+        book_trouble(app, doc, trouble);
+        doc.blank();
+    }
+    if !b.matches.is_empty() {
+        let count = b.matches.len();
+        let title = if count == 1 {
+            "Is this your book?"
+        } else {
+            "Pick your book"
+        };
+        let border = doc.theme.action();
+        doc.card(title, border, |doc| {
+            for (i, book) in b.matches.iter().enumerate() {
+                let language = match language_name(&book.language) {
+                    Some(name) => format!(", in {name}"),
+                    None => String::new(),
+                };
+                let about = format!("by {}{language}", book.author);
+                doc.item(Act::Book(i), &book.title, &about, doc.theme.text());
+            }
+            doc.buttons(&[button(
+                app,
+                Act::LookOnWeb,
+                "None of these: look on the web",
+            )]);
+        });
+        if count > 12 {
+            doc.note(&format!(
+                "{count} books match. Add the author's name to see fewer."
+            ));
+        }
+    } else if let Some(summary) = &b.summary {
+        book_summary(app, doc, summary);
+    } else if b.trouble.is_none() {
+        doc.note("Classic books are read in full, for free, from Project Gutenberg. For newer books, DataJack uses what the web says about them, or a file you add.");
+    }
+}
+
+fn book_summary(app: &App, doc: &mut Doc, s: &Summary) {
+    doc.heading(&s.title.to_uppercase());
+    if let Some(author) = &s.author {
+        doc.note(&format!("by {author}"));
+    }
+    let (good, warn) = (doc.theme.good(), doc.theme.warn());
+    match &s.made_from {
+        MadeFrom::Library => doc.styled("Made from: the full text, from Project Gutenberg", good),
+        MadeFrom::File => doc.styled("Made from: the full text, from your own file", good),
+        MadeFrom::Web(_) => {
+            doc.styled(
+                "Made from: web pages about the book, not the book itself",
+                warn,
+            );
+            if app.books.library == LibraryState::Unreachable {
+                doc.note("Project Gutenberg could not be reached. If this is a classic, try again later to use its full text.");
+            }
+        }
+    }
+    doc.blank();
+    let quiet = doc.theme.heading();
+    doc.styled("Short overview", quiet);
+    doc.text(&s.overview);
+    doc.blank();
+    doc.styled("Main ideas", quiet);
+    for idea in &s.ideas {
+        let bold = doc.theme.text().add_modifier(Modifier::BOLD);
+        doc.marked("■ ", doc.theme.good(), &idea.idea, bold);
+        doc.marked("  ", bold, &idea.detail, doc.theme.text());
+    }
+    doc.blank();
+    match &s.made_from {
+        MadeFrom::Web(pages) => pages_used(app, doc, pages),
+        MadeFrom::Library => {
+            doc.note("Not the book you meant?");
+            doc.buttons(&[button(app, Act::LookOnWeb, "Look on the web instead")]);
+        }
+        MadeFrom::File => {}
+    }
+}
+
+fn book_trouble(app: &App, doc: &mut Doc, trouble: &Trouble) {
+    let (what, next) = match trouble {
+        Trouble::Claude(problem) => problem.message(),
+        Trouble::TooLittle => (
+            "We could not find enough for a fair summary.".into(),
+            "Check the title and author. If you own the book, add your own file and DataJack will read that.".into(),
+        ),
+        Trouble::NoWeb => (
+            "The web could not be reached, so there is nothing to make a summary from.".into(),
+            "Check your internet connection and try again, or add your own file.".into(),
+        ),
+        Trouble::Library(LibraryProblem::NoMatch) => (
+            "Project Gutenberg lists this book, but has no text of it.".into(),
+            "Pick another version, look on the web, or add your own file.".into(),
+        ),
+        Trouble::Library(LibraryProblem::Unreachable) => (
+            "The book could not be fetched from Project Gutenberg.".into(),
+            "Try again in a minute, or add your own file.".into(),
+        ),
+        Trouble::File(problem) => (problem.message().into(), "Choose another file.".into()),
+    };
+    let border = doc.theme.warn();
+    doc.card("No summary yet", border, |doc| {
+        doc.text(&what);
+        doc.text(&next);
+        doc.blank();
+        let mut row = vec![button(app, Act::Retry, "Try again")];
+        if app.books.needs_a_file() {
+            row.insert(0, button(app, Act::OwnFile, "Add your own file"));
+        }
+        doc.buttons(&row);
+    });
+}
+
+/// The name of a language other than English.
+fn language_name(code: &str) -> Option<String> {
+    let name = match code.split(';').next().unwrap_or(code).trim() {
+        "en" | "" => return None,
+        "fr" => "French",
+        "de" => "German",
+        "es" => "Spanish",
+        "it" => "Italian",
+        "pt" => "Portuguese",
+        "nl" => "Dutch",
+        "fi" => "Finnish",
+        "sv" => "Swedish",
+        "da" => "Danish",
+        "la" => "Latin",
+        "el" | "grc" => "Greek",
+        "zh" => "Chinese",
+        "ja" => "Japanese",
+        "ru" => "Russian",
+        "pl" => "Polish",
+        "hu" => "Hungarian",
+        "eo" => "Esperanto",
+        "tl" => "Tagalog",
+        "ca" => "Catalan",
+        other => return Some(format!("another language ({other})")),
+    };
+    Some(name.into())
+}
+
+fn add_file(app: &App, doc: &mut Doc) {
+    let b = &app.books;
+    doc.heading("Add your own book");
+    doc.blank();
+    if let Some(problem) = b.file_problem {
+        let bad = doc.theme.bad();
+        doc.card("This file cannot be read", bad, |doc| {
+            doc.text(problem.message());
+            doc.text("Choose another file below.");
+        });
+        doc.blank();
+    }
+    doc.input(
+        Act::FilePath,
+        None,
+        "Choose a file from your computer",
+        &b.picker.path,
+        "Pick one from the list, or type, paste or drag it here",
+    );
+    doc.note("Files that work: e-book (EPUB), PDF and plain text (TXT).");
+    let warn = doc.theme.warn();
+    doc.styled(
+        "The book's text will be sent to Claude to write the summary. Your file is not changed.",
+        warn,
+    );
+    doc.blank();
+    if app.waiting().is_some() {
+        waiting(app, doc, "Your file");
+        return;
+    }
+    doc.buttons(&[
+        button(app, Act::SumUpFile, "Summarise this book"),
+        button(app, Act::Cancel, "Cancel"),
+    ]);
+    doc.blank();
+    match &b.picker.folder {
+        Some(folder) => doc.note(&format!("In {}", folder.display())),
+        None => doc.note("Drives on this computer"),
+    }
+    for (i, entry) in b.picker.entries.iter().enumerate() {
+        let color = if entry.is_folder {
+            doc.theme.action()
+        } else {
+            doc.theme.text()
+        };
+        let name = if entry.is_folder {
+            format!("{} {}", '\u{25A1}', entry.name)
+        } else {
+            entry.name.clone()
+        };
+        doc.row(Act::Entry(i), &name, color);
+    }
+    if !b.picker.entries.iter().any(|e| !e.is_folder) {
+        doc.note("There are no book files in this folder.");
+    }
+}
+
 /// Shown while Claude works.
 fn waiting(app: &App, doc: &mut Doc, title: &str) {
     let Some(job) = app.waiting() else { return };
@@ -258,6 +490,7 @@ fn waiting(app: &App, doc: &mut Doc, title: &str) {
         Progress::Searching(words) => format!("Searching the web for: {words}"),
         Progress::Opening(url) => format!("Searching the web. Reading {}", site(url)),
         Progress::Writing => "Writing it up for you".to_string(),
+        Progress::Doing(what) => what.to_string(),
         Progress::Reading(done, all) => {
             format!("Reading the whole book: {done} of {all} parts done")
         }

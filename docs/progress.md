@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #16
+**Next:** Story #18
 
 ## Could not check
 
@@ -132,3 +132,21 @@ Trial: [trials/books.md](trials/books.md)
 - [x] A full-length book is covered from start to end (live: Pride and Prejudice in nine parts, up
   to its ending; test: every part is read, and no letter is lost between parts)
 - [x] Says whether it came from the full text or web pages (live, test)
+
+### Story #16: Get a book summary from the Books screen
+
+- [x] A place to type a title and author (live)
+- [x] Several matches are listed to pick from (live: Frankenstein, test). Editions that would look
+  the same are one row
+- [x] Overview and main ideas on one screen (live)
+- [x] Says full text or web pages (live: The Time Machine and Project Hail Mary, test)
+- [x] Invites the learner's own file if there is no fair summary (test)
+
+### Story #17: Add your own book file
+
+- [x] Choose a file from the computer: from a list, or by typing, pasting or dragging (live, test;
+  dragging was only tested as the pasted text a terminal sends)
+- [x] Shows which file types work (live)
+- [x] Says the text is sent to Claude before the file is used (live, test)
+- [x] The summary has the same layout as other books (live: the EPUB of Alice)
+- [x] A bad file gives the reason and another can be chosen (live, test)

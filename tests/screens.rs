@@ -21,14 +21,14 @@ fn a_topic_is_explained_under_its_name() {
 fn an_empty_topic_does_nothing() {
     let mut d = Desk::new(&[]);
     d.typed("   ").press(KeyCode::Enter);
-    assert!(d.app.job.is_none());
+    assert!(!d.app.busy());
 }
 
 #[test]
 fn stopping_makes_way_for_a_different_topic() {
     let mut d = Desk::new(&[("FAKE_DELAY", "20000")]);
     d.typed("first").press(KeyCode::Enter).press(KeyCode::Esc);
-    assert!(d.app.job.is_none());
+    assert!(!d.app.busy());
     d.sees("first")
         .typed("second")
         .sees("second")
@@ -43,7 +43,7 @@ fn a_problem_says_what_to_do_and_can_be_tried_again() {
         .sees("limit of your Claude plan")
         .sees("Try again after that");
     d.press(KeyCode::Char('r'));
-    assert!(d.app.job.is_some());
+    assert!(d.app.busy());
 }
 
 #[test]
@@ -130,10 +130,10 @@ fn going_deeper_and_back_up() {
             .sees("TEST TOPIC");
     }
     d.sees_no("Go deeper").press(KeyCode::Char('d'));
-    assert!(d.app.job.is_none(), "there is nothing below level 5");
+    assert!(!d.app.busy(), "there is nothing below level 5");
     // Versions already read come back at once.
     d.press(KeyCode::Char('s'));
-    assert!(d.app.job.is_none());
+    assert!(!d.app.busy());
     d.sees("LEVEL4").sees("Go deeper");
 }
 

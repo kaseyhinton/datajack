@@ -58,7 +58,7 @@ impl From<Problem> for Trouble {
 }
 
 /// How much of a book Claude reads at once, in letters. About 17,000 words.
-const PART: usize = 100_000;
+pub const PART: usize = 100_000;
 /// Parts read at the same time.
 const AT_ONCE: usize = 4;
 /// Five minutes of reading at a calm 200 words a minute is 1,000 words. The overview stays
@@ -241,7 +241,7 @@ Set \"enough\" to false if you cannot find the book, if you cannot tell which bo
     }
 
     /// Reads a long book part by part, several at a time. Every part gets notes, or it fails.
-    fn take_notes(
+    pub fn take_notes(
         &self,
         title: &str,
         parts: &[&str],
@@ -319,7 +319,8 @@ Set \"enough\" to false if you cannot find the book, if you cannot tell which bo
             "Take notes on part {number} of {count} of the book \"{title}\". Someone else will use the notes from every part to write a summary of the whole book.
 
 - Write 150 to 350 words of plain notes, in the order things appear.
-- Keep the main events or arguments, the people or terms that matter, and how this part ends.
+- Cover the whole part evenly, up to its last page. Keep every turning point, the people or terms that matter, and how each thread is left when this part stops.
+- If the text stops in the middle of something, just say what has happened so far. Do not guess.
 - Use only what is in this part. Skip title pages, lists of contents, footnotes and adverts.
 
 <part>
@@ -409,7 +410,7 @@ fn schema() -> Value {
 
 /// Cuts a book into even parts of at most `max` letters, between paragraphs where it can.
 /// Nothing is left out.
-fn split(text: &str, max: usize) -> Vec<&str> {
+pub fn split(text: &str, max: usize) -> Vec<&str> {
     let total = text.chars().count();
     let count = total.div_ceil(max).max(1);
     // A little under the limit on average, so moving a cut to a paragraph stays inside it.

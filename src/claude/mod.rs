@@ -132,6 +132,8 @@ pub enum Progress {
     Writing,
     /// Reading a long book in parts: how many are done, and how many there are.
     Reading(usize, usize),
+    /// Something the app itself is doing, in words for the learner.
+    Doing(&'static str),
 }
 
 /// A web page.

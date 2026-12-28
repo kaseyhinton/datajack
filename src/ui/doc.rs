@@ -187,6 +187,20 @@ impl Doc {
         self.blank();
     }
 
+    /// One line of a close-packed list.
+    pub fn row(&mut self, act: Act, text: &str, style: Style) {
+        let start = self.lines.len();
+        let room = self.inner().saturating_sub(2);
+        if act == self.focus {
+            let text = clip(text, room);
+            let gap = " ".repeat(room.saturating_sub(text.width()));
+            self.push(vec![(format!("► {text}{gap}"), self.theme.focus())]);
+        } else {
+            self.push(vec![("  ".into(), style), (clip(text, room), style)]);
+        }
+        self.spots.push((act, start..self.lines.len()));
+    }
+
     /// A web page: its name, with its address underneath.
     pub fn link(&mut self, act: Act, key: Option<char>, name: &str, url: &str) {
         let start = self.lines.len();

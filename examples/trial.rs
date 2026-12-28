@@ -19,12 +19,13 @@ fn main() {
         Some("library") => library(),
         Some("file") => file(&args[1..]),
         Some("books") => books(),
+        Some("notes") => notes(args[1].parse().unwrap()),
         Some("blocked") => blocked(),
         Some("browser") => {
             datajack::browser::open("https://www.nps.gov/articles/howglaciersmove.htm").unwrap()
         }
         _ => eprintln!(
-            "Trials: link, topics, levels, research, library, file <path>, books, blocked, browser"
+            "Trials: link, topics, levels, research, library, file <path>, books, notes <Gutenberg number>, blocked, browser"
         ),
     }
 }
@@ -329,5 +330,23 @@ fn blocked() {
             r.opened, r.web_failures, r.text
         ),
         Err(p) => println!("{p:?}"),
+    }
+}
+
+/// Shows the notes taken on each part of a book.
+fn notes(id: u32) {
+    use datajack::books::{Library, PART, Summariser, split};
+    let text = Library::default().text(id).unwrap();
+    let parts = split(&text, PART);
+    println!("{} letters in {} parts", text.chars().count(), parts.len());
+    let notes = Summariser::new(Claude::new())
+        .take_notes("the book", &parts, &Cancel::default(), &mut |_| {})
+        .unwrap();
+    for (i, n) in notes.iter().enumerate() {
+        println!(
+            "\n=== part {} ({} words of notes)\n{n}",
+            i + 1,
+            count_words(n)
+        );
     }
 }

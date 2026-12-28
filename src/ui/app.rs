@@ -7,9 +7,11 @@ use std::time::{Duration, Instant};
 
 use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
+use super::books::{Books, ReadyText, Shelf};
 use super::input::TextInput;
 use super::theme::{Colors, Theme};
-use crate::claude::{Cancel, Claude, Problem, Progress, Status};
+use crate::books::{BookFile, FileProblem};
+use crate::claude::{Cancel, Claude, Problem, Progress, Status, WebPage};
 use crate::settings::{Settings, Store};
 use crate::teach::{Explainer, Explanation, Level};
 
@@ -18,13 +20,17 @@ pub enum Screen {
     /// How to get Claude ready.
     Setup,
     Learn,
+    Books,
+    /// Choosing a book file from this computer.
+    AddFile,
     /// Choosing a level.
     Levels,
 }
 
 /// The main menu: key, full name, short name, screen.
-pub const MENU: [(u8, &str, &str, Screen); 2] = [
+pub const MENU: [(u8, &str, &str, Screen); 3] = [
     (1, "Learn", "Learn", Screen::Learn),
+    (2, "Books", "Books", Screen::Books),
     (3, "My level", "Level", Screen::Levels),
 ];
 
@@ -43,17 +49,39 @@ pub enum Act {
     Pick(Level),
     /// Open the page with this place in the list of pages used.
     Page(usize),
+    /// The boxes for a book.
+    BookTitle,
+    BookAuthor,
+    GetSummary,
+    /// Go and choose a file.
+    OwnFile,
+    /// Take the book with this place in the list of matches.
+    Book(usize),
+    /// Not one of these: look on the web.
+    LookOnWeb,
+    /// The box for a file's place on this computer.
+    FilePath,
+    SumUpFile,
+    Cancel,
+    /// Open this folder, or take this file.
+    Entry(usize),
 }
 
 impl Act {
     /// Whether this is a box to type in.
     pub fn is_input(self) -> bool {
-        matches!(self, Act::Topic)
+        matches!(
+            self,
+            Act::Topic | Act::BookTitle | Act::BookAuthor | Act::FilePath
+        )
     }
 
     /// Whether this is one of a list, where the arrow keys move up and down.
     pub fn is_item(self) -> bool {
-        matches!(self, Act::Pick(_) | Act::Page(_))
+        matches!(
+            self,
+            Act::Pick(_) | Act::Page(_) | Act::Book(_) | Act::Entry(_)
+        )
     }
 }
 
@@ -67,9 +95,11 @@ pub struct Job {
     pub started: Instant,
 }
 
-enum Done {
+pub(super) enum Done {
     Checked(Status),
     Explained(Result<Explanation, Problem>),
+    Shelf(Shelf),
+    FileRead(Result<BookFile, FileProblem>),
 }
 
 enum News {
@@ -117,7 +147,10 @@ pub struct App {
     store: Store,
     /// Where the learner was on the screens they left.
     left: HashMap<Screen, Place>,
-    pub job: Option<Job>,
+    /// Work under way, at most one piece for each screen.
+    jobs: Vec<Job>,
+    /// Where to go once Claude is ready again.
+    after_setup: Screen,
 
     pub topic: TextInput,
     /// The topic last asked for, and the level it was asked at.
@@ -127,6 +160,7 @@ pub struct App {
     versions: Vec<Explanation>,
     shown: Level,
     pub problem: Option<Problem>,
+    pub books: Books,
     /// What the last look for Claude found.
     pub status: Status,
     /// How many times the learner chose "Check again".
@@ -158,13 +192,15 @@ impl App {
             settings: store.load(),
             store,
             left: HashMap::new(),
-            job: None,
+            jobs: Vec::new(),
+            after_setup: Screen::Learn,
             topic: TextInput::default(),
             asked: String::new(),
             asked_level: Level::One,
             versions: Vec::new(),
             shown: Level::One,
             problem: None,
+            books: Books::new(claude.clone()),
             status: Status::Ready,
             checks: 0,
             browser: crate::browser::open,
@@ -179,7 +215,16 @@ impl App {
 
     /// The work the learner is waiting for on this screen.
     pub fn waiting(&self) -> Option<&Job> {
-        self.job.as_ref().filter(|j| j.screen == Some(self.screen))
+        self.waiting_on(self.screen)
+    }
+
+    pub(super) fn waiting_on(&self, screen: Screen) -> Option<&Job> {
+        self.jobs.iter().find(|j| j.screen == Some(screen))
+    }
+
+    /// Whether any work is under way.
+    pub fn busy(&self) -> bool {
+        !self.jobs.is_empty()
     }
 
     /// The explanation on show.
@@ -190,7 +235,7 @@ impl App {
     /// The level of the version on show, or of the one being written.
     pub fn level_in_use(&self) -> Level {
         match self.explanation() {
-            _ if self.waiting().is_some() => self.asked_level,
+            _ if self.waiting_on(Screen::Learn).is_some() => self.asked_level,
             Some(e) => e.level,
             None => self.settings.level,
         }
@@ -207,14 +252,16 @@ impl App {
         self.actions_on(self.screen)
     }
 
-    fn actions_on(&self, screen: Screen) -> Vec<Act> {
+    pub(super) fn actions_on(&self, screen: Screen) -> Vec<Act> {
         let mut acts = Vec::new();
         match screen {
             Screen::Levels => acts.extend(Level::ALL.map(Act::Pick)),
             Screen::Setup => acts.push(Act::CheckAgain),
+            Screen::Books => self.book_actions(&mut acts),
+            Screen::AddFile => self.file_actions(&mut acts),
             Screen::Learn => {
                 acts.extend([Act::Topic, Act::Explain]);
-                if self.waiting().is_some() {
+                if self.waiting_on(screen).is_some() {
                     acts.push(Act::Stop);
                 } else {
                     if self.problem.is_some() {
@@ -240,7 +287,10 @@ impl App {
         match act {
             Act::Retry => Some('r'),
             Act::CheckAgain => Some('c'),
-            Act::Topic => Some('n'),
+            Act::Topic | Act::BookTitle => Some('n'),
+            Act::OwnFile => Some('f'),
+            Act::LookOnWeb => Some('w'),
+            Act::SumUpFile => Some('u'),
             Act::Deeper => Some('d'),
             Act::Simpler => Some('s'),
             Act::Pick(level) => Some((b'0' + level.number()) as char),
@@ -249,7 +299,7 @@ impl App {
         }
     }
 
-    fn set_focus(&mut self, act: Act) {
+    pub(super) fn set_focus(&mut self, act: Act) {
         self.focus = act;
         self.goal = Goal::Focus;
     }
@@ -272,6 +322,9 @@ impl App {
     fn focused_input(&mut self) -> Option<&mut TextInput> {
         match self.focus {
             Act::Topic => Some(&mut self.topic),
+            Act::BookTitle => Some(&mut self.books.title),
+            Act::BookAuthor => Some(&mut self.books.author),
+            Act::FilePath => Some(&mut self.books.picker.path),
             _ => None,
         }
     }
@@ -349,8 +402,12 @@ impl App {
     fn escape(&mut self) {
         if self.waiting().is_some() {
             self.run(Act::Stop);
-        } else if self.screen == Screen::Levels {
-            self.go(Screen::Learn);
+        } else {
+            match self.screen {
+                Screen::Levels => self.go(Screen::Learn),
+                Screen::AddFile => self.go(Screen::Books),
+                _ => {}
+            }
         }
     }
 
@@ -371,16 +428,14 @@ impl App {
                     self.explain(self.settings.level);
                 }
             }
+            Act::Retry if self.screen == Screen::Books => self.retry_book(),
             Act::Retry => self.explain(self.asked_level),
             Act::CheckAgain => {
                 self.checks += 1;
                 self.check_claude();
             }
             Act::Page(i) => {
-                let page = self
-                    .explanation()
-                    .and_then(|e| e.research.pages().get(i))
-                    .cloned();
+                let page = self.pages().get(i).cloned();
                 if let Some(page) = page {
                     self.notice = Some(match (self.browser)(&page.url) {
                         Ok(()) => format!("Opened in your web browser: {}", page.name),
@@ -397,8 +452,10 @@ impl App {
                 self.set_focus(Act::Topic);
             }
             Act::Stop => {
-                self.stop_job();
-                if self.explanation().is_some() {
+                self.stop_job(Some(self.screen));
+                if self.screen != Screen::Learn {
+                    self.book_stopped();
+                } else if self.explanation().is_some() {
                     // Stopped on the way to another level: the open one is still here.
                     self.point(Screen::Learn, self.reading_focus(), Goal::Anchor);
                 } else {
@@ -407,8 +464,17 @@ impl App {
                     self.set_focus(Act::Topic);
                 }
             }
+            _ => self.run_book(act),
         }
         self.fix_focus();
+    }
+
+    /// The web pages listed on this screen.
+    fn pages(&self) -> &[WebPage] {
+        match self.screen {
+            Screen::Books => self.books.pages(),
+            _ => self.explanation().map_or(&[], |e| e.research.pages()),
+        }
     }
 
     /// Moves focus off an action that is no longer there.
@@ -422,10 +488,7 @@ impl App {
     /// Looks for Claude in the background.
     pub fn check_claude(&mut self) {
         let claude = self.claude.clone();
-        self.start(move |_, _| Done::Checked(claude.status()));
-        if let Some(job) = &mut self.job {
-            job.screen = None;
-        }
+        self.start(None, move |_, _| Done::Checked(claude.status()));
     }
 
     fn save_settings(&mut self) {
@@ -451,7 +514,7 @@ impl App {
         self.show(screen);
     }
 
-    fn show(&mut self, screen: Screen) {
+    pub(super) fn show(&mut self, screen: Screen) {
         self.screen = screen;
         let acts = self.actions();
         let start = match screen {
@@ -470,7 +533,7 @@ impl App {
     }
 
     /// Points a screen at an action, now or when the learner comes back to it.
-    fn point(&mut self, screen: Screen, focus: Act, goal: Goal) {
+    pub(super) fn point(&mut self, screen: Screen, focus: Act, goal: Goal) {
         if self.screen == screen {
             (self.focus, self.goal) = (focus, goal);
         } else {
@@ -486,13 +549,16 @@ impl App {
     }
 
     /// Shows the setup steps if that is what the problem needs.
-    fn needs_setup(&mut self, problem: &Problem) -> bool {
+    pub(super) fn needs_setup(&mut self, problem: &Problem) -> bool {
         self.status = match problem {
             Problem::NotInstalled => Status::NotInstalled,
             Problem::NotSignedIn => Status::NotSignedIn,
             _ => return false,
         };
         self.checks = 0;
+        if self.screen != Screen::Setup {
+            self.after_setup = self.screen;
+        }
         self.show(Screen::Setup);
         true
     }
@@ -524,7 +590,7 @@ impl App {
         let topic = self.asked.clone();
         let before = level.simpler().and_then(|l| self.version(l)).cloned();
         let explainer = self.explainer.clone();
-        self.start(move |cancel, progress| {
+        self.start(Some(Screen::Learn), move |cancel, progress| {
             Done::Explained(explainer.explain(&topic, level, before.as_ref(), cancel, progress))
         });
         self.set_focus(Act::Stop);
@@ -533,17 +599,19 @@ impl App {
 
     // ---- Background work ----
 
-    fn start(
+    /// Starts work for a screen, in place of any it already has.
+    pub(super) fn start(
         &mut self,
+        screen: Option<Screen>,
         work: impl FnOnce(&Cancel, &mut dyn FnMut(Progress)) -> Done + Send + 'static,
     ) {
-        self.stop_job();
+        self.stop_job(screen);
         self.next_job += 1;
         let id = self.next_job;
         let cancel = Cancel::default();
-        self.job = Some(Job {
+        self.jobs.push(Job {
             id,
-            screen: Some(self.screen),
+            screen,
             cancel: cancel.clone(),
             progress: Progress::Thinking,
             started: Instant::now(),
@@ -559,15 +627,18 @@ impl App {
         });
     }
 
-    fn stop_job(&mut self) {
-        if let Some(job) = self.job.take() {
-            job.cancel.cancel();
-        }
+    fn stop_job(&mut self, screen: Option<Screen>) {
+        self.jobs.retain(|job| {
+            if job.screen == screen {
+                job.cancel.cancel();
+            }
+            job.screen != screen
+        });
     }
 
     /// Stops background work and waits a moment for it, so no Claude is left running.
     pub fn shut_down(&mut self) {
-        self.stop_job();
+        self.jobs.drain(..).for_each(|j| j.cancel.cancel());
         let start = Instant::now();
         while Arc::strong_count(&self.working) > 1 && start.elapsed() < Duration::from_secs(3) {
             std::thread::sleep(Duration::from_millis(10));
@@ -579,14 +650,14 @@ impl App {
         let mut changed = false;
         while let Ok((id, news)) = self.rx.try_recv() {
             // News from work the learner stopped is ignored.
-            let Some(job) = self.job.as_mut().filter(|j| j.id == id) else {
+            let Some(at) = self.jobs.iter().position(|j| j.id == id) else {
                 continue;
             };
             changed = true;
             match news {
-                News::Progress(p) => job.progress = p,
+                News::Progress(p) => self.jobs[at].progress = p,
                 News::Done(done) => {
-                    self.job = None;
+                    self.jobs.remove(at);
                     self.finish(done);
                     self.fix_focus();
                 }
@@ -597,10 +668,12 @@ impl App {
 
     fn finish(&mut self, done: Done) {
         match done {
+            Done::Shelf(shelf) => self.shelf_ready(shelf),
+            Done::FileRead(result) => self.file_read(result.map(ReadyText::from)),
             Done::Checked(Status::Ready) => {
                 self.status = Status::Ready;
                 if self.screen == Screen::Setup {
-                    self.show(Screen::Learn);
+                    self.show(self.after_setup);
                 }
             }
             Done::Checked(status) => {
@@ -627,6 +700,6 @@ impl App {
 
     /// How long the screen can wait before it must be drawn again, if at all.
     pub fn next_frame(&self) -> Option<Duration> {
-        self.job.as_ref().map(|_| Duration::from_millis(100))
+        self.busy().then_some(Duration::from_millis(100))
     }
 }
