@@ -2,7 +2,7 @@
 
 mod explain;
 mod level;
-mod research;
+pub(crate) mod research;
 
 pub use explain::{Explainer, Explanation};
 pub use level::Level;
@@ -13,7 +13,7 @@ use serde::de::DeserializeOwned;
 use crate::claude::{Problem, Reply};
 
 /// Reads the shaped part of a reply.
-fn shaped<T: DeserializeOwned>(reply: &mut Reply) -> Result<T, Problem> {
+pub(crate) fn shaped<T: DeserializeOwned>(reply: &mut Reply) -> Result<T, Problem> {
     let data = reply
         .data
         .take()
@@ -28,7 +28,7 @@ pub fn count_words(text: &str) -> usize {
 }
 
 /// Keeps whole sentences, from the start, up to a number of words.
-fn keep_sentences(text: &str, max_words: usize) -> String {
+pub(crate) fn keep_sentences(text: &str, max_words: usize) -> String {
     let mut end = 0;
     let mut chars = text.char_indices().peekable();
     while let Some((i, c)) = chars.next() {
@@ -45,7 +45,7 @@ fn keep_sentences(text: &str, max_words: usize) -> String {
 }
 
 /// Removes marks that only make sense on a web page.
-fn tidy(text: &str) -> String {
+pub(crate) fn tidy(text: &str) -> String {
     let text = text.replace("**", "").replace("__", "").replace('`', "");
     let lines: Vec<&str> = text
         .lines()

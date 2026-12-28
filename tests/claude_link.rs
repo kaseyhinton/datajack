@@ -172,7 +172,8 @@ fn uses_the_learners_own_sign_in_and_only_the_tools_it_needs() {
     assert_eq!(after(&args, "--tools"), "WebSearch,WebFetch");
     assert_eq!(
         after(&args, "--disallowedTools"),
-        "WebFetch(domain:a.example),WebFetch(domain:b.example)"
+        "WebFetch(domain:a.example),WebFetch(domain:www.a.example),\
+         WebFetch(domain:b.example),WebFetch(domain:www.b.example)"
     );
     assert_eq!(
         serde_json::from_str::<Value>(&after(&args, "--json-schema")).unwrap(),

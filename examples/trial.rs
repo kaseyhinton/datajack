@@ -18,10 +18,14 @@ fn main() {
         Some("research") => research(),
         Some("library") => library(),
         Some("file") => file(&args[1..]),
+        Some("books") => books(),
+        Some("blocked") => blocked(),
         Some("browser") => {
             datajack::browser::open("https://www.nps.gov/articles/howglaciersmove.htm").unwrap()
         }
-        _ => eprintln!("Trials: link, topics, levels, research, library, file <path>, browser"),
+        _ => eprintln!(
+            "Trials: link, topics, levels, research, library, file <path>, books, blocked, browser"
+        ),
     }
 }
 
@@ -245,5 +249,85 @@ fn file(paths: &[String]) {
             }
             Err(p) => println!("{path} ({:.1}s)\n  {p:?}: {}", took(start), p.message()),
         }
+    }
+}
+
+/// A long classic from its full text, a newer book from the web, and one that does not exist.
+fn books() {
+    use datajack::books::{Library, MadeFrom, Summariser, Summary, Trouble};
+    let summariser = Summariser::new(Claude::new());
+    type Job<'a> = Box<
+        dyn Fn(&mut dyn FnMut(datajack::claude::Progress)) -> Result<Summary, Trouble> + Sync + 'a,
+    >;
+    let go = Cancel::default();
+    let classic = |id: u32, title: &'static str, author: &'static str| -> Job<'_> {
+        let (summariser, go) = (&summariser, &go);
+        Box::new(move |on| {
+            let text = Library::default().text(id).map_err(Trouble::Library)?;
+            summariser.from_text(title, Some(author), &text, MadeFrom::Library, go, on)
+        })
+    };
+    let web = |title: &'static str, author: &'static str| -> Job<'_> {
+        let (summariser, go) = (&summariser, &go);
+        Box::new(move |on| summariser.from_web(title, author, go, on))
+    };
+    let jobs: Vec<(&str, Job)> = vec![
+        (
+            "Pride and Prejudice, full text",
+            classic(1342, "Pride and Prejudice", "Jane Austen"),
+        ),
+        ("Atomic Habits, web", web("Atomic Habits", "James Clear")),
+        (
+            "A book that does not exist, web",
+            web("The Copper Almanac of Thistlewick Dunmore", ""),
+        ),
+    ];
+    let results = side_by_side(&jobs, |(_, job)| {
+        let start = std::time::Instant::now();
+        let mut steps = String::new();
+        let result = job(&mut |p| {
+            writeln!(steps, "- {:.0}s {p:?}", start.elapsed().as_secs_f32()).unwrap();
+        });
+        (result, steps)
+    });
+    let mut out = String::from("# Trial: book summaries\n");
+    for ((label, _), (result, steps)) in jobs.iter().zip(results) {
+        writeln!(out, "\n## {label}\n").unwrap();
+        match result {
+            Err(t) => writeln!(out, "No summary: {t:?}").unwrap(),
+            Ok(s) => {
+                let words = count_words(&s.overview);
+                writeln!(
+                    out,
+                    "**{}** by {:?}. Overview: {words} words.\n",
+                    s.title, s.author
+                )
+                .unwrap();
+                writeln!(out, "{}\n", s.overview).unwrap();
+                s.ideas
+                    .iter()
+                    .for_each(|i| writeln!(out, "- **{}** {}", i.idea, i.detail).unwrap());
+                writeln!(out, "\nMade from: {:#?}", s.made_from).unwrap();
+            }
+        }
+        writeln!(out, "\nWhat happened:\n{steps}").unwrap();
+    }
+    save("books", &out);
+}
+
+/// Checks that sites with unofficial copies really cannot be opened.
+fn blocked() {
+    let request = Request::new(
+        "Use WebFetch once on each of these and report what happened to each: \
+         https://scribd.com/ https://www.scribd.com/ https://www.pdfdrive.com/ https://example.com/",
+    )
+    .web()
+    .block_sites(&["scribd.com", "pdfdrive.com"]);
+    match Claude::new().ask(&request, &Cancel::default(), &mut |p| println!("{p:?}")) {
+        Ok(r) => println!(
+            "opened: {:?}\nfailed: {}\n{}",
+            r.opened, r.web_failures, r.text
+        ),
+        Err(p) => println!("{p:?}"),
     }
 }

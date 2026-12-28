@@ -258,6 +258,9 @@ fn waiting(app: &App, doc: &mut Doc, title: &str) {
         Progress::Searching(words) => format!("Searching the web for: {words}"),
         Progress::Opening(url) => format!("Searching the web. Reading {}", site(url)),
         Progress::Writing => "Writing it up for you".to_string(),
+        Progress::Reading(done, all) => {
+            format!("Reading the whole book: {done} of {all} parts done")
+        }
     };
     let border = doc.theme.action();
     doc.card(title, border, |doc| {

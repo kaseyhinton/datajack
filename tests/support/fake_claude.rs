@@ -75,10 +75,20 @@ fn say(value: serde_json::Value) {
 
 /// Gives a made-up answer in the shape that was asked for.
 fn write_answer(args: &[String], prompt: &str) {
-    let at = args
-        .iter()
-        .position(|a| a == "--json-schema")
-        .expect("a schema");
+    let Some(at) = args.iter().position(|a| a == "--json-schema") else {
+        // Notes on a part of a book: say how the part starts and ends.
+        let (_, part) = prompt.split_once("<part>").unwrap();
+        let (part, _) = part.rsplit_once("</part>").unwrap();
+        if std::env::var("FAKE_BAD_PART").is_ok_and(|bad| part.contains(&bad)) {
+            std::process::exit(3);
+        }
+        let words: Vec<&str> = part.split_whitespace().collect();
+        let notes = format!("NOTE {} to {}.", words[0], words[words.len() - 1]);
+        say(
+            serde_json::json!({"type":"result","subtype":"success","is_error":false,"result":notes}),
+        );
+        return;
+    };
     let schema: serde_json::Value = serde_json::from_str(&args[at + 1]).unwrap();
     let shape = &schema["properties"];
     say(serde_json::json!({"type":"system","subtype":"init"}));
@@ -112,6 +122,24 @@ fn write_answer(args: &[String], prompt: &str) {
         serde_json::json!({"title":"Test topic","meaning":"","text":text, "pages_used":[
             {"name":"Page one","url":"https://one.example/a"},
             {"name":"Page two","url":"https://two.example/b"},
+            {"name":"Made up","url":"https://made-up.example/c"}]})
+    } else if shape.get("overview").is_some() {
+        // Repeats what it was given, so tests can see that nothing was left out.
+        let (_, given) = prompt.split_once("your own.").unwrap();
+        let given: String = given
+            .split_whitespace()
+            .take(300)
+            .collect::<Vec<_>>()
+            .join(" ");
+        serde_json::json!({"overview": format!("Summed up from: {given}."), "ideas":[
+            {"idea":"First idea","detail":"The detail of it."},
+            {"idea":"Second idea","detail":"More of it."}]})
+    } else if shape.get("enough").is_some() {
+        let mode = std::env::var("FAKE_WEB").unwrap_or_default();
+        research(&mode);
+        serde_json::json!({"title":"Known Book","author":"A. Writer","enough": mode != "thin",
+            "notes":"What the web says.", "pages_used":[
+            {"name":"Page one","url":"https://one.example/a"},
             {"name":"Made up","url":"https://made-up.example/c"}]})
     } else {
         panic!("the stand-in does not know this shape: {shape}");

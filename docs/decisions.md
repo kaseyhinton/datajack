@@ -69,3 +69,13 @@ programs that use it get blocked. So:
 - **A PDF with pictures and almost no letters counts as scanned**, even if it has page numbers.
 - E-books are read with a small reader of our own, because the ready-made one has a licence (GPL)
   that would bind the whole app.
+
+## Book summaries (Stories #13 and #15)
+
+- **Long books are read in parts of about 17,000 words**, four at a time, by the faster `haiku`
+  model. `sonnet` then writes the summary from all the notes. If any part fails, there is no
+  summary, rather than one with a hidden gap.
+- **A whole book uses a fair amount of the Claude plan.** Pride and Prejudice is nine parts.
+  War and Peace is about 37.
+- **Summaries always use plain words**, whatever level the learner chose, as Story #15 asks.
+- **Summaries tell the ending**, because they cover the book from start to end.

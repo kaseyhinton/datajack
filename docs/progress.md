@@ -3,12 +3,15 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #13
+**Next:** Story #16
 
 ## Could not check
 
 - **Story #2, a reached usage limit.** It cannot be triggered on purpose without using up the
   plan. It is covered by a test with a made-up reply in the same form as the real events.
+
+- **Story #13, unofficial copies.** The list of blocked sites cannot be complete, because such
+  sites move often. For any other site the app relies on Claude following its instructions.
 
 ## Done
 
@@ -103,6 +106,14 @@ Trial: [trials/research.md](trials/research.md)
   17 seconds; test: a download that is cut short is refused)
 - [x] Reports whether there was no match or the site could not be reached (live, test)
 
+### Story #13: Gather free web information about other books
+
+- [x] Gathers free information for a book not on Project Gutenberg (live: Atomic Habits)
+- [x] Keeps the name and address of every page used (live, test)
+- [x] Does not fetch unofficial full copies: 27 known sites are blocked (live: tried on two of them), and Claude is
+  told not to open whole copies anywhere else
+- [x] Says so if too little is found (live: a made-up book, test)
+
 ### Story #14: Read a book file the learner adds
 
 - [x] Reads the text of EPUB, PDF and plain text files (live: a Project Gutenberg e-book, a
@@ -110,3 +121,14 @@ Trial: [trials/research.md](trials/research.md)
 - [x] The learner's file is never changed (test: also with a read-only file)
 - [x] A locked, damaged or empty file gives a clear reason (test, for each type)
 - [x] A PDF of scanned pictures is reported as not readable (test)
+
+### Story #15: Write a short summary of a book
+
+Trial: [trials/books.md](trials/books.md)
+
+- [x] Main ideas as a short list (live, test)
+- [x] An overview that takes under five minutes to read (live: about 300 words; test: never over 500)
+- [x] Plain words, with special ones explained (live, by reading the trial)
+- [x] A full-length book is covered from start to end (live: Pride and Prejudice in nine parts, up
+  to its ending; test: every part is read, and no letter is lost between parts)
+- [x] Says whether it came from the full text or web pages (live, test)

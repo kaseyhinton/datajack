@@ -130,6 +130,8 @@ pub enum Progress {
     Opening(String),
     /// Done with the web for now, and writing.
     Writing,
+    /// Reading a long book in parts: how many are done, and how many there are.
+    Reading(usize, usize),
 }
 
 /// A web page.
@@ -169,7 +171,7 @@ pub struct Request {
     pub schema: Option<Value>,
     /// Whether Claude may search the web and open pages.
     pub web: bool,
-    /// Web sites Claude must not open.
+    /// Web sites Claude must not open, without "www.".
     pub blocked_sites: &'static [&'static str],
     pub model: Model,
 }
@@ -382,7 +384,13 @@ impl Claude {
                 let rules: Vec<String> = request
                     .blocked_sites
                     .iter()
-                    .map(|s| format!("WebFetch(domain:{s})"))
+                    // A rule covers one exact name, so the "www." form needs its own.
+                    .flat_map(|s| {
+                        [
+                            format!("WebFetch(domain:{s})"),
+                            format!("WebFetch(domain:www.{s})"),
+                        ]
+                    })
                     .collect();
                 cmd.args(["--disallowedTools", &rules.join(",")]);
             }
