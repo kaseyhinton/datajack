@@ -128,6 +128,8 @@ pub enum Progress {
     Searching(String),
     /// Opening this web address.
     Opening(String),
+    /// Done with the web for now, and writing.
+    Writing,
 }
 
 /// A web page.

@@ -7,6 +7,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
 
 use super::app::{App, Goal, MENU, Screen};
+use super::doc::clip;
 use super::views;
 
 /// Lines longer than this are tiring to read.
@@ -130,7 +131,11 @@ fn header(app: &App, width: usize) -> Line<'static> {
     Line::from(spans)
 }
 
+/// The keys that work here, or a notice if there is one.
 fn footer(app: &App, width: usize) -> Line<'static> {
+    if let Some(notice) = &app.notice {
+        return Line::styled(clip(notice, width), app.theme.warn());
+    }
     let mut spans = Vec::new();
     let mut used = 0;
     for (key, does) in views::hints(app) {

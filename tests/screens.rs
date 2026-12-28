@@ -10,7 +10,7 @@ fn a_topic_is_explained_under_its_name() {
     let mut d = Desk::new(&[("FAKE_DELAY", "200")]);
     d.sees("What do you want to learn about?");
     d.typed("test topic").press(KeyCode::Enter);
-    d.sees("Claude is thinking").sees("Stop");
+    d.sees("search the web").sees("Stop");
     d.wait()
         .sees("TEST TOPIC")
         .sees("One small idea")
@@ -247,4 +247,50 @@ fn the_level_is_remembered_but_going_deeper_does_not_change_it() {
 
     let mut d = open();
     d.typed("y").press(KeyCode::Enter).wait().sees("LEVEL2");
+}
+
+#[test]
+fn the_pages_used_are_listed_and_open_in_the_browser() {
+    use std::sync::Mutex;
+    static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let mut d = Desk::new(&[]);
+    d.app.browser = |url| {
+        OPENED.lock().unwrap().push(url.into());
+        Ok(())
+    };
+    d.typed("x").press(KeyCode::Enter).wait();
+    d.sees("Where this came from")
+        .sees("The first page")
+        .sees("Page two")
+        .sees_no("Made up");
+    d.press(KeyCode::Char('2'))
+        .sees("Opened in your web browser: Page two");
+    d.press(KeyCode::Up).press(KeyCode::Enter);
+    assert_eq!(
+        *OPENED.lock().unwrap(),
+        ["https://two.example/b", "https://one.example/a"]
+    );
+}
+
+#[test]
+fn an_answer_that_was_not_researched_is_marked() {
+    let mut d = Desk::new(&[("FAKE_WEB", "down")]);
+    d.typed("x").press(KeyCode::Enter).wait();
+    d.sees("Not researched on the web")
+        .sees("could not be reached")
+        .sees_no("Where this came");
+    let mut d = Desk::new(&[("FAKE_WEB", "empty")]);
+    d.typed("x").press(KeyCode::Enter).wait();
+    d.sees("Not researched on the web")
+        .sees("Nothing useful was found");
+}
+
+#[test]
+fn the_screen_says_when_it_is_searching() {
+    let mut d = Desk::new(&[("FAKE_WEB_DELAY", "600")]);
+    d.typed("x").press(KeyCode::Enter);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    d.app.catch_up();
+    d.sees("Searching the web for: test words");
+    d.wait().sees_no("Searching the web");
 }

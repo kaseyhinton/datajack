@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #11
+**Next:** Story #12
 
 ## Could not check
 
@@ -86,3 +86,10 @@ Trial: [trials/research.md](trials/research.md)
 - [x] Says when pages disagree on a main point (live: Nile or Amazon, first people in the Americas)
 - [x] Says so if nothing useful is found, with no invented source (live: a made-up topic, test)
 - [x] Says so if the web cannot be reached (test here; seen live in Story #11)
+
+### Story #11: Show where each explanation came from
+
+- [x] The pages used are listed under the explanation, by name (live, test)
+- [x] Choosing a page opens it in the learner's web browser (live, test)
+- [x] An answer that was not researched is clearly marked (live with web pages blocked, test)
+- [x] While research is under way, the screen says it is searching the web (live, test)

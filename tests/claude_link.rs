@@ -17,7 +17,7 @@ fn replay(recording: &str) -> (Stream, Vec<Progress>) {
 #[test]
 fn reads_a_plain_answer() {
     let (stream, news) = replay(include_str!("streams/plain.jsonl"));
-    assert_eq!(news, [Progress::Thinking]);
+    assert_eq!(news, []);
     let reply = stream.finish("").unwrap();
     assert!(reply.text.contains("rainbow"));
     assert!(reply.opened.is_empty());
@@ -34,6 +34,7 @@ fn reads_research_with_the_pages_that_opened() {
         news.iter()
             .any(|n| matches!(n, Progress::Opening(u) if u.contains("unian")))
     );
+    assert_eq!(news.last(), Some(&Progress::Writing));
     let reply = stream.finish("").unwrap();
     assert_eq!(reply.searches, 1);
     assert_eq!(reply.web_failures, 0);

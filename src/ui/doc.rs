@@ -187,6 +187,28 @@ impl Doc {
         self.blank();
     }
 
+    /// A web page: its name, with its address underneath.
+    pub fn link(&mut self, act: Act, key: Option<char>, name: &str, url: &str) {
+        let start = self.lines.len();
+        let focused = act == self.focus;
+        let mark = if focused { "►" } else { " " };
+        let lead = key.map_or(format!("{mark}    "), |k| format!("{mark}[{k}] "));
+        let action = self.theme.action();
+        let style = if focused {
+            self.theme.focus()
+        } else {
+            self.theme.text()
+        };
+        self.marked(&lead, action, name, style);
+        self.marked(
+            "     ",
+            action,
+            &clip(url, self.inner().saturating_sub(5)),
+            self.theme.dim(),
+        );
+        self.spots.push((act, start..self.lines.len()));
+    }
+
     /// A box to type in. `key` is the letter that moves here from elsewhere on the screen.
     pub fn input(
         &mut self,

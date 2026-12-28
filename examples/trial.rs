@@ -16,7 +16,10 @@ fn main() {
         Some("topics") => topics(),
         Some("levels") => levels(),
         Some("research") => research(),
-        _ => eprintln!("Trials: link, topics, levels, research"),
+        Some("browser") => {
+            datajack::browser::open("https://www.nps.gov/articles/howglaciersmove.htm").unwrap()
+        }
+        _ => eprintln!("Trials: link, topics, levels, research, browser"),
     }
 }
 

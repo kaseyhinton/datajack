@@ -29,7 +29,6 @@ impl Stream {
         let event: Value = serde_json::from_str(line.trim()).ok()?;
         match event["type"].as_str()? {
             "system" => match event["subtype"].as_str()? {
-                "init" => Some(Progress::Thinking),
                 "api_retry" => {
                     self.note_retry(&event);
                     None
@@ -45,8 +44,9 @@ impl Stream {
             }
             "assistant" => self.note_tools(&event),
             "user" => {
+                let was_busy = !self.pending.is_empty();
                 self.note_results(&event);
-                None
+                (was_busy && self.pending.is_empty()).then_some(Progress::Writing)
             }
             "result" => {
                 self.result = Some(event);

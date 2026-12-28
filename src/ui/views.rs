@@ -5,16 +5,11 @@ use ratatui::style::Modifier;
 use super::app::{Act, App, Screen};
 use super::doc::{Button, Doc};
 use crate::claude::{Progress, Status};
-use crate::teach::{Explanation, Level};
+use crate::teach::{Explanation, Level, Research};
 
 /// Builds the current screen for a given width.
 pub fn build(app: &App, width: usize) -> Doc {
     let mut doc = Doc::new(app.theme, width, app.focus);
-    if let Some(notice) = &app.notice {
-        let warn = doc.theme.warn();
-        doc.styled(notice, warn);
-        doc.blank();
-    }
     match app.screen {
         Screen::Levels => levels(app, &mut doc),
         Screen::Setup => setup(app, &mut doc),
@@ -188,6 +183,37 @@ fn explanation(app: &App, doc: &mut Doc, e: &Explanation) {
     }
     doc.blank();
     doc.text(&e.text);
+    doc.blank();
+    sources(app, doc, &e.research);
+}
+
+/// The pages an answer was made from, or a clear mark that there are none.
+fn sources(app: &App, doc: &mut Doc, research: &Research) {
+    let why = match research {
+        Research::Pages(pages) => {
+            let border = doc.theme.line();
+            doc.card("Where this came from", border, |doc| {
+                for (i, page) in pages.iter().enumerate() {
+                    doc.link(
+                        Act::Page(i),
+                        app.hotkey(Act::Page(i)),
+                        &page.name,
+                        &page.url,
+                    );
+                }
+                doc.note("Choose a page to open it in your web browser.");
+            });
+            return;
+        }
+        Research::NothingFound => "Nothing useful was found on the web.",
+        Research::NoWeb => "The web could not be reached.",
+    };
+    let warn = doc.theme.warn();
+    doc.card("Not researched on the web", warn, |doc| {
+        doc.text(&format!(
+            "{why} This answer comes from what Claude already knows, so check anything important."
+        ));
+    });
 }
 
 /// Shows how deep a level is, in its colour and in words.
@@ -228,16 +254,27 @@ fn waiting(app: &App, doc: &mut Doc, title: &str) {
     let Some(job) = app.waiting() else { return };
     let seconds = job.started.elapsed().as_secs();
     let doing = match &job.progress {
-        Progress::Thinking => "Claude is thinking".to_string(),
+        Progress::Thinking => "Getting ready to search the web".to_string(),
         Progress::Searching(words) => format!("Searching the web for: {words}"),
-        Progress::Opening(url) => format!("Searching the web. Opening {url}"),
+        Progress::Opening(url) => format!("Searching the web. Reading {}", site(url)),
+        Progress::Writing => "Writing it up for you".to_string(),
     };
     let border = doc.theme.action();
     doc.card(title, border, |doc| {
         let dots = ".".repeat(1 + (job.started.elapsed().as_millis() / 400 % 3) as usize);
         doc.text(&format!("{doing}{dots}"));
-        doc.note(&format!("{seconds} seconds"));
+        doc.note(&format!(
+            "{seconds} second{}",
+            if seconds == 1 { "" } else { "s" }
+        ));
         doc.blank();
         doc.buttons(&[button(app, Act::Stop, "Stop")]);
     });
+}
+
+/// The part of a web address that names the site.
+fn site(url: &str) -> &str {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let host = rest.split('/').next().unwrap_or(rest);
+    host.strip_prefix("www.").unwrap_or(host)
 }

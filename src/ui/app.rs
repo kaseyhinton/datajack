@@ -41,6 +41,8 @@ pub enum Act {
     Simpler,
     /// Choose this level.
     Pick(Level),
+    /// Open the page with this place in the list of pages used.
+    Page(usize),
 }
 
 impl Act {
@@ -51,7 +53,7 @@ impl Act {
 
     /// Whether this is one of a list, where the arrow keys move up and down.
     pub fn is_item(self) -> bool {
-        matches!(self, Act::Pick(_))
+        matches!(self, Act::Pick(_) | Act::Page(_))
     }
 }
 
@@ -109,7 +111,7 @@ pub struct App {
     pub goal: Goal,
     pub view: View,
     pub quit: bool,
-    /// Something worth a line at the top of the page, until the next action.
+    /// Something worth a line at the bottom of the screen, until the next action.
     pub notice: Option<String>,
     pub settings: Settings,
     store: Store,
@@ -130,6 +132,8 @@ pub struct App {
     /// How many times the learner chose "Check again".
     pub checks: usize,
 
+    /// Opens a web address.
+    pub browser: fn(&str) -> std::io::Result<()>,
     claude: Claude,
     explainer: Explainer,
     next_job: u64,
@@ -163,6 +167,7 @@ impl App {
             problem: None,
             status: Status::Ready,
             checks: 0,
+            browser: crate::browser::open,
             explainer: Explainer::new(claude.clone()),
             claude,
             next_job: 0,
@@ -222,6 +227,7 @@ impl App {
                         if e.level.deeper().is_some() {
                             acts.push(Act::Deeper);
                         }
+                        acts.extend((0..e.research.pages().len()).map(Act::Page));
                     }
                 }
             }
@@ -238,6 +244,7 @@ impl App {
             Act::Deeper => Some('d'),
             Act::Simpler => Some('s'),
             Act::Pick(level) => Some((b'0' + level.number()) as char),
+            Act::Page(i @ 0..9) => Some((b'1' + i as u8) as char),
             _ => None,
         }
     }
@@ -368,6 +375,18 @@ impl App {
             Act::CheckAgain => {
                 self.checks += 1;
                 self.check_claude();
+            }
+            Act::Page(i) => {
+                let page = self
+                    .explanation()
+                    .and_then(|e| e.research.pages().get(i))
+                    .cloned();
+                if let Some(page) = page {
+                    self.notice = Some(match (self.browser)(&page.url) {
+                        Ok(()) => format!("Opened in your web browser: {}", page.name),
+                        Err(_) => "Your web browser did not open. Copy the address instead.".into(),
+                    });
+                }
             }
             Act::Deeper => self.show_level(self.shown.deeper()),
             Act::Simpler => self.show_level(self.shown.simpler()),
