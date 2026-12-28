@@ -3,6 +3,7 @@
 use serde::Deserialize;
 use serde_json::json;
 
+use super::research::{Cited, HOW_TO_RESEARCH, Research, cited_schema};
 use super::{Level, count_words, keep_sentences, shaped, tidy};
 use crate::claude::{Cancel, Claude, Problem, Progress, Request};
 
@@ -14,12 +15,20 @@ pub struct Explanation {
     /// Which meaning is covered, when the topic has several.
     pub meaning: Option<String>,
     pub text: String,
+    /// What the explanation was made from.
+    pub research: Research,
 }
 
 #[derive(Deserialize)]
 struct Draft {
     title: String,
     meaning: String,
+    text: String,
+    pages_used: Vec<Cited>,
+}
+
+#[derive(Deserialize)]
+struct Shorter {
     text: String,
 }
 
@@ -33,7 +42,7 @@ impl Explainer {
         Explainer { claude }
     }
 
-    /// Explains any topic or question at a level.
+    /// Researches any topic or question on the web, then explains it at a level.
     ///
     /// `simpler` is the version one level down, if the learner has just read it.
     pub fn explain(
@@ -45,15 +54,23 @@ impl Explainer {
         on_progress: &mut dyn FnMut(Progress),
     ) -> Result<Explanation, Problem> {
         let max_words = level.max_words();
-        let request = Request::new(first_prompt(topic, level, simpler)).schema(schema());
-        let mut draft: Draft = shaped(&mut self.claude.ask(&request, cancel, on_progress)?)?;
+        let request = Request::new(first_prompt(topic, level, simpler))
+            .schema(schema())
+            .web();
+        let mut reply = self.claude.ask(&request, cancel, on_progress)?;
+        let mut draft: Draft = shaped(&mut reply)?;
+        let research = Research::check(&draft.pages_used, &reply);
 
         if count_words(&draft.text) > max_words {
-            let request = Request::new(shorter_prompt(&draft.text, max_words)).schema(schema());
+            let request = Request::new(shorter_prompt(&draft.text, max_words)).schema(json!({
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"]
+            }));
             // If this fails the first draft is still good, only long.
             match self.claude.ask(&request, cancel, on_progress) {
                 Ok(mut reply) => {
-                    if let Ok(shorter) = shaped::<Draft>(&mut reply) {
+                    if let Ok(shorter) = shaped::<Shorter>(&mut reply) {
                         draft.text = shorter.text;
                     }
                 }
@@ -74,6 +91,7 @@ impl Explainer {
             title: tidy(&draft.title),
             meaning: (!meaning.is_empty()).then_some(meaning),
             text,
+            research,
         })
     }
 }
@@ -84,9 +102,10 @@ fn schema() -> serde_json::Value {
         "properties": {
             "title": {"type": "string", "description": "The name of the topic, 1 to 6 words, spelled properly. For a question, a short name for what it asks about."},
             "meaning": {"type": "string", "description": "Only if the words the learner typed have several well-known meanings: one short sentence that says which one this covers and names another. Otherwise an empty string."},
-            "text": {"type": "string", "description": "The explanation."}
+            "text": {"type": "string", "description": "The explanation."},
+            "pages_used": cited_schema()
         },
-        "required": ["title", "meaning", "text"]
+        "required": ["title", "meaning", "text", "pages_used"]
     })
 }
 
@@ -106,6 +125,8 @@ The learner has just read the version below, one level down, and wants to go dee
     format!(
         "Explain the topic below at level {} of 5: {}. {}
 
+{HOW_TO_RESEARCH}
+
 How to write for this level:
 {}
 
@@ -114,6 +135,8 @@ How to write at every level:
 - Start with one sentence that says what it is, or that answers the question.
 - Short paragraphs, with an empty line between them. No lists, no headings.
 - Be accurate. Leave out what you are not sure of.
+- If the pages disagree on a main point, say so in the explanation: what the different claims are, and who makes them.
+- Do not mention the search, or write web addresses, in the explanation.
 - If the topic is misspelled, explain what was most likely meant. If it makes no sense at all, say so kindly and suggest what the learner could type.
 
 The learner's topic:
@@ -131,7 +154,7 @@ The learner's topic:
 
 fn shorter_prompt(text: &str, max: usize) -> String {
     format!(
-        "This explanation has {} words. Rewrite it in at most {} words. Keep the main idea, the examples, the same kind of words, and the meaning of any special word it explains. Put the result in \"text\"; \"meaning\" can be empty.
+        "This explanation has {} words. Rewrite it in at most {} words. Keep the main idea, the examples, the same kind of words, and the meaning of any special word it explains. If it says that sources disagree, keep that.
 
 <explanation>
 {text}

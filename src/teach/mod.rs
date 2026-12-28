@@ -2,9 +2,11 @@
 
 mod explain;
 mod level;
+mod research;
 
 pub use explain::{Explainer, Explanation};
 pub use level::Level;
+pub use research::Research;
 
 use serde::de::DeserializeOwned;
 

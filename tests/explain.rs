@@ -3,7 +3,7 @@
 mod common;
 
 use datajack::claude::{Cancel, Claude, Problem};
-use datajack::teach::{Explainer, Explanation, Level, count_words};
+use datajack::teach::{Explainer, Explanation, Level, Research, count_words};
 
 fn explain(env: &[(&str, &str)]) -> Result<Explanation, Problem> {
     explain_at(Level::One, env)
@@ -55,4 +55,30 @@ fn deeper_levels_have_more_room() {
     let long = [("FAKE_WORDS", "900"), ("FAKE_SHORTER", "900")];
     let words = Level::ALL.map(|l| count_words(&explain_at(l, &long).unwrap().text));
     assert_eq!(words, [191, 291, 411, 551, 691]);
+}
+
+#[test]
+fn only_pages_that_really_opened_are_listed() {
+    let research = explain(&[]).unwrap().research;
+    let urls: Vec<&str> = research.pages().iter().map(|p| p.url.as_str()).collect();
+    assert_eq!(urls, ["https://one.example/a", "https://two.example/b"]);
+    assert_eq!(research.pages()[0].name, "The first page");
+}
+
+#[test]
+fn an_answer_without_research_says_why() {
+    assert_eq!(
+        explain(&[("FAKE_WEB", "down")]).unwrap().research,
+        Research::NoWeb
+    );
+    assert_eq!(
+        explain(&[("FAKE_WEB", "empty")]).unwrap().research,
+        Research::NothingFound
+    );
+}
+
+#[test]
+fn shortening_keeps_the_pages() {
+    let e = explain(&[("FAKE_WORDS", "300")]).unwrap();
+    assert_eq!(e.research.pages().len(), 2);
 }

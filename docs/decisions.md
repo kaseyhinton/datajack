@@ -44,3 +44,9 @@ The plan leaves room in places. These are the choices that matter, and why.
 
 - **Settings are one small file**, `settings.json`, in the computer's usual place for app data
   (`%LOCALAPPDATA%\DataJack` on Windows). `DATAJACK_HOME` moves it.
+
+## Research (Story #10)
+
+- **Every explanation is researched first**, at every level. It takes about 20 seconds.
+- **The app decides which pages count, not Claude.** It watches which pages opened and drops any
+  other page from the list. The page's own title is used as its name where there is one.

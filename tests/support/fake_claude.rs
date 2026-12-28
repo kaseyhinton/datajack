@@ -108,10 +108,50 @@ fn write_answer(args: &[String], prompt: &str) {
             0 => String::new(),
             _ => format!("LEVEL{level} {}", sentence.repeat(words / 10)),
         };
-        serde_json::json!({"title":"Test topic","meaning":"","text":text})
+        research(&std::env::var("FAKE_WEB").unwrap_or_default());
+        serde_json::json!({"title":"Test topic","meaning":"","text":text, "pages_used":[
+            {"name":"Page one","url":"https://one.example/a"},
+            {"name":"Page two","url":"https://two.example/b"},
+            {"name":"Made up","url":"https://made-up.example/c"}]})
     } else {
         panic!("the stand-in does not know this shape: {shape}");
     };
     say(serde_json::json!({
         "type":"result","subtype":"success","is_error":false,"result":"","structured_output":answer}));
+}
+
+/// Pretends to search the web and open two pages. "down" and "empty" make it go wrong.
+fn research(mode: &str) {
+    let tool = |id: &str, name: &str, input: serde_json::Value| {
+        say(serde_json::json!({"type":"assistant","message":{"content":[
+            {"type":"tool_use","id":id,"name":name,"input":input}]}}));
+    };
+    let result = |id: &str, ok: bool, details: serde_json::Value| {
+        say(
+            serde_json::json!({"type":"user","tool_use_result":details,"message":{"content":[
+            {"type":"tool_result","tool_use_id":id,"content":"","is_error":!ok}]}}),
+        );
+    };
+    let pause = std::env::var("FAKE_WEB_DELAY")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(0);
+    tool("s", "WebSearch", serde_json::json!({"query":"test words"}));
+    std::thread::sleep(Duration::from_millis(pause));
+    result(
+        "s",
+        mode != "down",
+        serde_json::json!({"results":[{"content":[
+        {"title":"The first page","url":"https://one.example/a"}]}]}),
+    );
+    if mode == "empty" {
+        return;
+    }
+    for (id, url) in [
+        ("a", "https://one.example/a"),
+        ("b", "https://two.example/b"),
+    ] {
+        tool(id, "WebFetch", serde_json::json!({"url":url}));
+        result(id, mode != "down", serde_json::json!({"code":200}));
+    }
 }

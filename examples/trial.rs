@@ -7,7 +7,7 @@
 use std::fmt::Write;
 
 use datajack::claude::{Cancel, Claude, Problem, Request};
-use datajack::teach::{Explainer, Explanation, Level, count_words};
+use datajack::teach::{Explainer, Explanation, Level, Research, count_words};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -15,7 +15,8 @@ fn main() {
         Some("link") => link(),
         Some("topics") => topics(),
         Some("levels") => levels(),
-        _ => eprintln!("Trials: link, topics, levels"),
+        Some("research") => research(),
+        _ => eprintln!("Trials: link, topics, levels, research"),
     }
 }
 
@@ -93,7 +94,16 @@ fn write_up(out: &mut String, topic: &str, result: &Result<Explanation, Problem>
             if let Some(m) = &e.meaning {
                 writeln!(out, "_{m}_\n").unwrap();
             }
-            writeln!(out, "{}", e.text).unwrap();
+            writeln!(out, "{}\n", e.text).unwrap();
+            match &e.research {
+                Research::Pages(pages) => {
+                    writeln!(out, "Pages used:").unwrap();
+                    pages
+                        .iter()
+                        .for_each(|p| writeln!(out, "- {}: {}", p.name, p.url).unwrap());
+                }
+                other => writeln!(out, "Not researched: {other:?}").unwrap(),
+            }
         }
     }
 }
@@ -120,4 +130,34 @@ fn levels() {
         }
     }
     save("five-levels", &out);
+}
+
+/// Topics that need fresh facts, that sources disagree on, and that nobody has written about.
+fn research() {
+    let explainer = Explainer::new(Claude::new());
+    let topics = [
+        "Which is longer, the Nile or the Amazon?",
+        "When did people first reach the Americas?",
+        "the most recent total solar eclipse",
+        "the blorvik zentation method of Quandle Fosterwick",
+    ];
+    let start = std::time::Instant::now();
+    let results = side_by_side(&topics, |topic| {
+        let mut steps = String::new();
+        let result = explainer.explain(topic, Level::One, None, &Cancel::default(), &mut |p| {
+            writeln!(steps, "- {:.1}s {p:?}", start.elapsed().as_secs_f32()).unwrap();
+        });
+        (result, steps, start.elapsed())
+    });
+    let mut out = String::from("# Trial: research on the web\n");
+    for (topic, (result, steps, took)) in topics.iter().zip(&results) {
+        write_up(&mut out, topic, result);
+        writeln!(
+            out,
+            "\nWhat Claude did ({:.0} seconds):\n{steps}",
+            took.as_secs_f32()
+        )
+        .unwrap();
+    }
+    save("research", &out);
 }

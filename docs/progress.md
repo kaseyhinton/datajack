@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #10
+**Next:** Story #11
 
 ## Could not check
 
@@ -74,3 +74,15 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 - [x] Still set after the app is closed and opened again (live, test)
 - [x] Level 1 is used if nothing is saved or it cannot be read (test: ten kinds of bad file)
 - [x] "Go deeper" does not change the saved level (live, test)
+
+### Story #10: Research a topic on the web before explaining it
+
+Trial: [trials/research.md](trials/research.md)
+
+- [x] Searches the web and uses what it finds (live: facts from 2026)
+- [x] Comes with the name and address of every page used (live, test)
+- [x] Every page listed was really opened (test: the app drops any page it did not see open; live:
+  pages that refused to open were left out)
+- [x] Says when pages disagree on a main point (live: Nile or Amazon, first people in the Americas)
+- [x] Says so if nothing useful is found, with no invented source (live: a made-up topic, test)
+- [x] Says so if the web cannot be reached (test here; seen live in Story #11)
