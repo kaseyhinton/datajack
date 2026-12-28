@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #12
+**Next:** Story #13
 
 ## Could not check
 
@@ -93,3 +93,12 @@ Trial: [trials/research.md](trials/research.md)
 - [x] Choosing a page opens it in the learner's web browser (live, test)
 - [x] An answer that was not researched is clearly marked (live with web pages blocked, test)
 - [x] While research is under way, the screen says it is searching the web (live, test)
+
+### Story #12: Get the text of free classic books
+
+- [x] Given a title, looks for the book on Project Gutenberg (live, test)
+- [x] An author's name narrows the search (live, test)
+- [x] All matches are returned with title and author (live, test)
+- [x] The full text of the chosen book is fetched (live: War and Peace, 3.3 million letters, in
+  17 seconds; test: a download that is cut short is refused)
+- [x] Reports whether there was no match or the site could not be reached (live, test)

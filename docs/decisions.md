@@ -50,3 +50,14 @@ The plan leaves room in places. These are the choices that matter, and why.
 - **Every explanation is researched first**, at every level. It takes about 20 seconds.
 - **The app decides which pages count, not Claude.** It watches which pages opened and drops any
   other page from the list. The page's own title is used as its name where there is one.
+
+## Project Gutenberg (Story #12)
+
+Its rules for automated access were checked first
+(<https://www.gutenberg.org/policy/robot_access.html>). The web site is for people only, and
+programs that use it get blocked. So:
+
+- **The search runs on this computer**, in Project Gutenberg's own catalog file. They offer
+  that file for programs and renew it weekly. DataJack keeps a copy (6 MB) for seven days.
+- **Books come from one of its mirror sites**, one at a time, only when the learner picks one.
+- Its books are cleared for the United States. Other countries may differ.

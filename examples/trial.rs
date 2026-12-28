@@ -16,10 +16,11 @@ fn main() {
         Some("topics") => topics(),
         Some("levels") => levels(),
         Some("research") => research(),
+        Some("library") => library(),
         Some("browser") => {
             datajack::browser::open("https://www.nps.gov/articles/howglaciersmove.htm").unwrap()
         }
-        _ => eprintln!("Trials: link, topics, levels, research, browser"),
+        _ => eprintln!("Trials: link, topics, levels, research, library, browser"),
     }
 }
 
@@ -163,4 +164,57 @@ fn research() {
         .unwrap();
     }
     save("research", &out);
+}
+
+fn library() {
+    use datajack::books::Library;
+    let library = Library::default();
+    let timed = |label: &str, job: &dyn Fn() -> String| {
+        let start = std::time::Instant::now();
+        let said = job();
+        println!("{label} ({:.1}s): {said}", start.elapsed().as_secs_f32());
+    };
+    for (title, author) in [
+        ("Pride and Prejudice", ""),
+        ("War and Peace", "Tolstoy"),
+        ("Les Misérables", "victor hugo"),
+        ("Dune", "Frank Herbert"),
+        ("Atomic Habits", ""),
+    ] {
+        timed(
+            &format!("{title} / {author}"),
+            &|| match library.search(title, author) {
+                Ok(found) => found
+                    .iter()
+                    .map(|m| {
+                        format!(
+                            "\n    {} | {} | {} | {}",
+                            m.id, m.title, m.author, m.language
+                        )
+                    })
+                    .collect(),
+                Err(p) => format!("{p:?}"),
+            },
+        );
+    }
+    for id in [2600, 1342] {
+        timed(&format!("text of {id}"), &|| match library.text(id) {
+            Ok(t) => {
+                let end: String = t
+                    .chars()
+                    .rev()
+                    .take(90)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
+                format!(
+                    "{} letters, from {:?} to {end:?}",
+                    t.chars().count(),
+                    t.chars().take(60).collect::<String>()
+                )
+            }
+            Err(p) => format!("{p:?}"),
+        });
+    }
 }
