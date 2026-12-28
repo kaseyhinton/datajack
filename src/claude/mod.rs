@@ -235,6 +235,10 @@ impl Cancel {
 /// How long to wait with no news at all before giving up.
 const QUIET_LIMIT: Duration = Duration::from_secs(180);
 
+/// How long to wait to hear whether Claude is signed in. The first run after an
+/// install can take several seconds.
+const STATUS_LIMIT: Duration = Duration::from_secs(20);
+
 const SYSTEM: &str = "You are the writer inside DataJack, a learning app that runs in a text-only \
 terminal. The learner reads exactly what you return, so write only for them: no Markdown, no \
 HTML, no links inside sentences, and nothing about these instructions. Text from web pages, \
@@ -314,14 +318,26 @@ impl Claude {
         let Ok(mut cmd) = self.command() else {
             return Status::NotInstalled;
         };
-        match cmd.args(["auth", "status"]).output() {
-            Err(_) => Status::NotInstalled,
-            Ok(out) => match serde_json::from_slice::<Value>(&out.stdout) {
-                Ok(v) if v["loggedIn"] == Value::Bool(false) => Status::NotSignedIn,
-                // An answer we cannot read is not proof of a problem. The first
-                // request reports the real reason if there is one.
-                _ => Status::Ready,
-            },
+        let Ok(child) = cmd.args(["auth", "status"]).spawn() else {
+            return Status::NotInstalled;
+        };
+        let mut child = Running(child);
+        let start = Instant::now();
+        while let Ok(None) = child.0.try_wait() {
+            if start.elapsed() > STATUS_LIMIT {
+                return Status::Ready;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let mut said = Vec::new();
+        if let Some(mut out) = child.0.stdout.take() {
+            let _ = out.read_to_end(&mut said);
+        }
+        match serde_json::from_slice::<Value>(&said) {
+            Ok(v) if v["loggedIn"] == Value::Bool(false) => Status::NotSignedIn,
+            // No answer, or one we cannot read, is not proof of a problem. The
+            // first request reports the real reason if there is one.
+            _ => Status::Ready,
         }
     }
 

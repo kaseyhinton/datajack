@@ -9,7 +9,7 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModif
 use super::input::TextInput;
 use super::theme::{Colors, Theme};
 use crate::claude::{Cancel, Claude, Problem, Progress, Status};
-use crate::teach::{Explainer, Explanation};
+use crate::teach::{Explainer, Explanation, Level};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
@@ -315,7 +315,7 @@ impl App {
         let topic = self.asked.clone();
         let explainer = self.explainer.clone();
         self.start(move |cancel, progress| {
-            Done::Explained(explainer.explain(&topic, cancel, progress))
+            Done::Explained(explainer.explain(&topic, Level::One, None, cancel, progress))
         });
         self.set_focus(Act::Stop);
     }

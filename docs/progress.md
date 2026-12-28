@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #6
+**Next:** Story #7
 
 ## Could not check
 
@@ -45,3 +45,12 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 - [x] "Check again" looks for Claude without restarting (live, test)
 - [x] Once Claude is ready, the learner goes to the main screen (live: Claude "installed" while
   the app was open; test: signed in while the app was open)
+
+### Story #6: Write explanations at five levels of depth
+
+- [x] Five levels, from plain words (1) to professional (5)
+- [x] Each level has a one-line description of who it is for
+- [x] Each level adds detail the level below does not have (live, by reading the trial)
+- [x] Each level uses more advanced words than the level below (live, by reading the trial)
+- [x] A trial of three topics at all five levels shows a clear step up:
+  [trials/five-levels.md](trials/five-levels.md)

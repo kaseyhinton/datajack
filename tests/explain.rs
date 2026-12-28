@@ -3,13 +3,19 @@
 mod common;
 
 use datajack::claude::{Cancel, Claude, Problem};
-use datajack::teach::{Explainer, Explanation, count_words};
+use datajack::teach::{Explainer, Explanation, Level, count_words};
 
 fn explain(env: &[(&str, &str)]) -> Result<Explanation, Problem> {
+    explain_at(Level::One, env)
+}
+
+fn explain_at(level: Level, env: &[(&str, &str)]) -> Result<Explanation, Problem> {
     let mut all = vec![("FAKE_CLAUDE", "write")];
     all.extend(env);
     Explainer::new(Claude::with_program(common::fake_program(), &all)).explain(
         "anything",
+        level,
+        None,
         &Cancel::default(),
         &mut |_| {},
     )
@@ -42,4 +48,11 @@ fn an_empty_answer_is_a_problem_not_a_blank_screen() {
         explain(&[("FAKE_WORDS", "0")]),
         Err(Problem::Other(_))
     ));
+}
+
+#[test]
+fn deeper_levels_have_more_room() {
+    let long = [("FAKE_WORDS", "900"), ("FAKE_SHORTER", "900")];
+    let words = Level::ALL.map(|l| count_words(&explain_at(l, &long).unwrap().text));
+    assert_eq!(words, [200, 300, 420, 560, 700]);
 }

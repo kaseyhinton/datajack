@@ -1,8 +1,10 @@
 //! What Claude is asked to write for the learner.
 
 mod explain;
+mod level;
 
 pub use explain::{Explainer, Explanation};
+pub use level::Level;
 
 use serde::de::DeserializeOwned;
 

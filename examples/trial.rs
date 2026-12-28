@@ -7,14 +7,15 @@
 use std::fmt::Write;
 
 use datajack::claude::{Cancel, Claude, Problem, Request};
-use datajack::teach::{Explainer, Explanation, count_words};
+use datajack::teach::{Explainer, Explanation, Level, count_words};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("link") => link(),
         Some("topics") => topics(),
-        _ => eprintln!("Trials: link, topics"),
+        Some("levels") => levels(),
+        _ => eprintln!("Trials: link, topics, levels"),
     }
 }
 
@@ -74,7 +75,7 @@ const TOPICS: [&str; 10] = [
 fn topics() {
     let explainer = Explainer::new(Claude::new());
     let results = side_by_side(&TOPICS, |topic| {
-        explainer.explain(topic, &Cancel::default(), &mut |_| {})
+        explainer.explain(topic, Level::One, None, &Cancel::default(), &mut |_| {})
     });
     let mut out = String::from("# Trial: ten topics at level 1\n");
     for (topic, result) in TOPICS.iter().zip(&results) {
@@ -95,4 +96,28 @@ fn write_up(out: &mut String, topic: &str, result: &Result<Explanation, Problem>
             writeln!(out, "{}", e.text).unwrap();
         }
     }
+}
+
+/// Three topics at all five levels, for Story 6. Each is deepened from the one before,
+/// the way "Go deeper" does it.
+fn levels() {
+    let explainer = Explainer::new(Claude::new());
+    let topics = ["photosynthesis", "inflation", "the causes of World War I"];
+    let results = side_by_side(&topics, |topic| {
+        let mut done: Vec<Result<Explanation, Problem>> = Vec::new();
+        for level in Level::ALL {
+            let before = done.last().and_then(|r| r.as_ref().ok());
+            let next = explainer.explain(topic, level, before, &Cancel::default(), &mut |_| {});
+            done.push(next);
+        }
+        done
+    });
+    let mut out = String::from("# Trial: three topics at five levels\n");
+    for (topic, results) in topics.iter().zip(&results) {
+        for (level, result) in Level::ALL.iter().zip(results) {
+            let label = format!("{topic}, level {}: {}", level.number(), level.name());
+            write_up(&mut out, &label, result);
+        }
+    }
+    save("five-levels", &out);
 }

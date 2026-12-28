@@ -32,3 +32,10 @@ The plan leaves room in places. These are the choices that matter, and why.
 - **After "Stop", the old topic stays in the box as selected text.** Typing replaces it.
 - `cargo run --example look` runs the real app in a hidden terminal, presses keys and takes
   pictures. It is how the screens were checked.
+
+## Levels (Story #6)
+
+- **Word limits grow with depth:** 200, 300, 420, 560 and 700 words. The plan only sets the
+  first one. More depth needs more room, but every level still reads as one sitting.
+- **"Go deeper" sends Claude the version the learner just read**, so the next one adds to it
+  instead of repeating it.
