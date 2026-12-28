@@ -2,6 +2,8 @@
 
 use ratatui::style::{Color, Modifier, Style};
 
+use crate::teach::Level;
+
 /// How many colours the terminal can show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Colors {
@@ -59,6 +61,8 @@ const CYAN: Shade = Shade(0x22, 0xE6, 0xFF, Color::LightCyan);
 const VIOLET: Shade = Shade(0xB7, 0x94, 0xFF, Color::LightMagenta);
 const GREEN: Shade = Shade(0x4B, 0xF5, 0x9B, Color::LightGreen);
 const AMBER: Shade = Shade(0xFF, 0xC2, 0x4B, Color::LightYellow);
+const BLUE: Shade = Shade(0x6C, 0xA8, 0xFF, Color::LightBlue);
+const PINK: Shade = Shade(0xFF, 0x7A, 0xD9, Color::Magenta);
 const RED: Shade = Shade(0xFF, 0x7A, 0x85, Color::LightRed);
 
 #[derive(Debug, Clone, Copy)]
@@ -121,6 +125,17 @@ impl Theme {
                 .add_modifier(Modifier::BOLD),
             _ => Style::new().add_modifier(Modifier::REVERSED | Modifier::BOLD),
         }
+    }
+
+    /// Each level's own colour, from a green surface down to a pink deep.
+    pub fn level(&self, level: Level) -> Style {
+        self.fg(match level {
+            Level::One => GREEN,
+            Level::Two => CYAN,
+            Level::Three => BLUE,
+            Level::Four => VIOLET,
+            Level::Five => PINK,
+        })
     }
 
     pub fn good(&self) -> Style {

@@ -12,7 +12,7 @@ fn a_topic_is_explained_under_its_name() {
     d.typed("test topic").press(KeyCode::Enter);
     d.sees("Claude is thinking").sees("Stop");
     d.wait()
-        .sees("Test topic")
+        .sees("TEST TOPIC")
         .sees("One small idea")
         .sees_no("Stop");
 }
@@ -50,12 +50,12 @@ fn a_problem_says_what_to_do_and_can_be_tried_again() {
 fn a_long_explanation_scrolls_in_a_small_window() {
     let mut d = Desk::sized(&[("FAKE_WORDS", "190")], 50, 14);
     d.typed("x").press(KeyCode::Enter).wait();
-    d.sees("Test topic").sees("█");
+    d.sees("TEST TOPIC").sees("█");
     for _ in 0..5 {
         d.press(KeyCode::PageDown);
         d.screen();
     }
-    d.sees_no("Test topic").sees("quite easily.");
+    d.sees_no("TEST TOPIC").sees("quite easily.");
 }
 
 #[test]
@@ -113,4 +113,67 @@ fn a_missing_claude_shows_how_to_install_it() {
         .sees("not installed")
         .sees("https://claude.ai/install")
         .sees_no("auth login");
+}
+
+#[test]
+fn going_deeper_and_back_up() {
+    let mut d = Desk::new(&[]);
+    d.typed("x").press(KeyCode::Enter).wait();
+    d.sees("Level 1 of 5")
+        .sees("LEVEL1")
+        .sees("Go deeper")
+        .sees_no("Simpler version");
+    for level in 2..=5 {
+        d.press(KeyCode::Char('d')).wait();
+        d.sees(&format!("Level {level} of 5"))
+            .sees(&format!("LEVEL{level}"))
+            .sees("TEST TOPIC");
+    }
+    d.sees_no("Go deeper").press(KeyCode::Char('d'));
+    assert!(d.app.job.is_none(), "there is nothing below level 5");
+    // Versions already read come back at once.
+    d.press(KeyCode::Char('s'));
+    assert!(d.app.job.is_none());
+    d.sees("LEVEL4").sees("Go deeper");
+}
+
+#[test]
+fn a_problem_on_the_way_down_keeps_the_open_version() {
+    let mode = std::env::temp_dir().join(format!("datajack-deep-{}", std::process::id()));
+    std::fs::write(&mode, "write").unwrap();
+    let mut d = Desk::new(&[("FAKE_CLAUDE", &format!("@{}", mode.display()))]);
+    d.typed("x").press(KeyCode::Enter).wait();
+    std::fs::write(&mode, "limit").unwrap();
+    d.press(KeyCode::Char('d'))
+        .wait()
+        .sees("Something went wrong")
+        .sees("LEVEL1");
+    std::fs::write(&mode, "write").unwrap();
+    d.press(KeyCode::Char('r'))
+        .wait()
+        .sees("LEVEL2")
+        .sees_no("Something went wrong");
+    std::fs::remove_file(mode).unwrap();
+}
+
+#[test]
+fn a_letter_moves_to_the_topic_box_without_typing_itself() {
+    let mut d = Desk::new(&[]);
+    d.typed("x").press(KeyCode::Enter).wait();
+    d.typed("new").sees("ew").sees_no("new");
+}
+
+#[test]
+fn the_level_stays_in_sight_while_scrolling() {
+    let mut d = Desk::sized(&[("FAKE_WORDS", "290")], 50, 14);
+    d.typed("x")
+        .press(KeyCode::Enter)
+        .wait()
+        .press(KeyCode::Char('d'))
+        .wait();
+    for _ in 0..9 {
+        d.press(KeyCode::PageDown);
+        d.screen();
+    }
+    d.sees_no("of 5").sees("Level 2");
 }

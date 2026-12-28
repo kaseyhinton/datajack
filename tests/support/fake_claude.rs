@@ -101,7 +101,13 @@ fn write_answer(args: &[String], prompt: &str) {
             number("FAKE_WORDS").unwrap_or(120)
         };
         let sentence = "One small idea fits into **ten** plain words quite easily. ";
-        let text = sentence.repeat(words / 10);
+        let level = prompt
+            .split_once("at level ")
+            .map_or("?", |(_, rest)| &rest[..1]);
+        let text = match words {
+            0 => String::new(),
+            _ => format!("LEVEL{level} {}", sentence.repeat(words / 10)),
+        };
         serde_json::json!({"title":"Test topic","meaning":"","text":text})
     } else {
         panic!("the stand-in does not know this shape: {shape}");

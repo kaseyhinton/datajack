@@ -24,7 +24,7 @@ fn explain_at(level: Level, env: &[(&str, &str)]) -> Result<Explanation, Problem
 #[test]
 fn a_short_answer_is_kept_and_tidied() {
     let e = explain(&[("FAKE_WORDS", "100")]).unwrap();
-    assert_eq!(count_words(&e.text), 100);
+    assert_eq!(count_words(&e.text), 101);
     assert!(!e.text.contains('*'));
     assert_eq!(e.meaning, None);
 }
@@ -32,13 +32,13 @@ fn a_short_answer_is_kept_and_tidied() {
 #[test]
 fn a_long_answer_is_written_again_shorter() {
     let e = explain(&[("FAKE_WORDS", "300"), ("FAKE_SHORTER", "150")]).unwrap();
-    assert_eq!(count_words(&e.text), 150);
+    assert_eq!(count_words(&e.text), 151);
 }
 
 #[test]
 fn an_answer_that_stays_long_is_cut_at_a_sentence() {
     let e = explain(&[("FAKE_WORDS", "300"), ("FAKE_SHORTER", "260")]).unwrap();
-    assert_eq!(count_words(&e.text), 200);
+    assert_eq!(count_words(&e.text), 191);
     assert!(e.text.ends_with('.'));
 }
 
@@ -54,5 +54,5 @@ fn an_empty_answer_is_a_problem_not_a_blank_screen() {
 fn deeper_levels_have_more_room() {
     let long = [("FAKE_WORDS", "900"), ("FAKE_SHORTER", "900")];
     let words = Level::ALL.map(|l| count_words(&explain_at(l, &long).unwrap().text));
-    assert_eq!(words, [200, 300, 420, 560, 700]);
+    assert_eq!(words, [191, 291, 411, 551, 691]);
 }

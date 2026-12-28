@@ -1,8 +1,11 @@
 //! What each screen shows.
 
+use ratatui::style::Modifier;
+
 use super::app::{Act, App, Screen};
 use super::doc::{Button, Doc};
 use crate::claude::{Progress, Status};
+use crate::teach::{Explanation, Level};
 
 /// Builds the current screen for a given width.
 pub fn build(app: &App, width: usize) -> Doc {
@@ -123,6 +126,7 @@ fn times(n: usize) -> String {
 fn learn(app: &App, doc: &mut Doc) {
     doc.input(
         Act::Topic,
+        app.hotkey(Act::Topic),
         "What do you want to learn about?",
         &app.topic,
         "Type a topic or a question",
@@ -133,7 +137,9 @@ fn learn(app: &App, doc: &mut Doc) {
     if app.waiting().is_some() {
         doc.anchor = doc.lines.len();
         waiting(app, doc, &app.asked);
-    } else if let Some(problem) = &app.problem {
+        return;
+    }
+    if let Some(problem) = &app.problem {
         doc.anchor = doc.lines.len();
         let (what, next) = problem.message();
         let bad = doc.theme.bad();
@@ -143,17 +149,49 @@ fn learn(app: &App, doc: &mut Doc) {
             doc.blank();
             doc.buttons(&[button(app, Act::Retry, "Try again")]);
         });
-    } else if let Some(e) = &app.explanation {
-        doc.anchor = doc.lines.len();
-        doc.heading(&e.title);
-        if let Some(meaning) = &e.meaning {
-            doc.note(meaning);
-        }
         doc.blank();
-        doc.text(&e.text);
-    } else {
+    }
+    if let Some(e) = app.explanation() {
+        if app.problem.is_none() {
+            doc.anchor = doc.lines.len();
+        }
+        explanation(app, doc, e);
+    } else if app.problem.is_none() {
         doc.note("Anything goes: \"black holes\", \"How do vaccines work?\", \"jazz\".");
     }
+}
+
+fn explanation(app: &App, doc: &mut Doc, e: &Explanation) {
+    let color = doc.theme.level(e.level);
+    doc.styled(&e.title.to_uppercase(), color.add_modifier(Modifier::BOLD));
+    level_bar(doc, e.level);
+    let mut row = Vec::new();
+    if e.level.simpler().is_some() {
+        row.push(button(app, Act::Simpler, "Simpler version"));
+    }
+    if e.level.deeper().is_some() {
+        row.push(button(app, Act::Deeper, "Go deeper"));
+    }
+    doc.buttons(&row);
+    if let Some(meaning) = &e.meaning {
+        doc.blank();
+        doc.note(meaning);
+    }
+    doc.blank();
+    doc.text(&e.text);
+}
+
+/// Shows how deep a level is, in its colour and in words.
+fn level_bar(doc: &mut Doc, level: Level) {
+    let deep = level.number() as usize;
+    doc.push(vec![
+        ("■".repeat(deep), doc.theme.level(level)),
+        ("□".repeat(5 - deep), doc.theme.line()),
+        (
+            format!(" Level {deep} of 5: {}", level.name()),
+            doc.theme.level(level),
+        ),
+    ]);
 }
 
 /// Shown while Claude works.

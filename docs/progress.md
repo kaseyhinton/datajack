@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #7
+**Next:** Story #8
 
 ## Could not check
 
@@ -54,3 +54,10 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 - [x] Each level uses more advanced words than the level below (live, by reading the trial)
 - [x] A trial of three topics at all five levels shows a clear step up:
   [trials/five-levels.md](trials/five-levels.md)
+
+### Story #7: Go deeper on the topic being read
+
+- [x] "Go deeper" shows the same topic one level up (live, test)
+- [x] The screen always shows the current level (live, test: also while scrolling)
+- [x] The learner can go back to the simpler version (live, test: at once, without asking Claude)
+- [x] At the top level, "Go deeper" is not offered (test)

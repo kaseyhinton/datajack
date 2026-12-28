@@ -169,12 +169,23 @@ impl Doc {
         self.spots.extend(acts.drain(..).map(|a| (a, at..at + 1)));
     }
 
-    /// A box to type in.
-    pub fn input(&mut self, act: Act, label: &str, input: &TextInput, hint: &str) {
+    /// A box to type in. `key` is the letter that moves here from elsewhere on the screen.
+    pub fn input(
+        &mut self,
+        act: Act,
+        key: Option<char>,
+        label: &str,
+        input: &TextInput,
+        hint: &str,
+    ) {
         let focused = act == self.focus;
+        let label = match key {
+            Some(key) if !focused => format!("[{key}] {label}"),
+            _ => label.to_string(),
+        };
         let start = self.lines.len();
         self.styled(
-            label,
+            &label,
             if focused {
                 self.theme.heading()
             } else {

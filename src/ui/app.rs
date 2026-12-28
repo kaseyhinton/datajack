@@ -27,6 +27,8 @@ pub enum Act {
     Stop,
     Retry,
     CheckAgain,
+    Deeper,
+    Simpler,
 }
 
 impl Act {
@@ -85,9 +87,12 @@ pub struct App {
     pub job: Option<Job>,
 
     pub topic: TextInput,
-    /// The topic last asked for.
+    /// The topic last asked for, and the level it was asked at.
     pub asked: String,
-    pub explanation: Option<Explanation>,
+    pub asked_level: Level,
+    /// Every version of the open topic so far, and the level of the one on show.
+    versions: Vec<Explanation>,
+    shown: Level,
     pub problem: Option<Problem>,
     /// What the last look for Claude found.
     pub status: Status,
@@ -117,7 +122,9 @@ impl App {
             job: None,
             topic: TextInput::default(),
             asked: String::new(),
-            explanation: None,
+            asked_level: Level::One,
+            versions: Vec::new(),
+            shown: Level::One,
             problem: None,
             status: Status::Ready,
             checks: 0,
@@ -135,6 +142,24 @@ impl App {
         self.job.as_ref().filter(|j| !j.quiet)
     }
 
+    /// The explanation on show.
+    pub fn explanation(&self) -> Option<&Explanation> {
+        self.version(self.shown)
+    }
+
+    /// The level of the version on show, or of the one being written.
+    pub fn level_in_use(&self) -> Level {
+        match self.explanation() {
+            _ if self.waiting().is_some() => self.asked_level,
+            Some(e) => e.level,
+            None => Level::One,
+        }
+    }
+
+    fn version(&self, level: Level) -> Option<&Explanation> {
+        self.versions.iter().find(|e| e.level == level)
+    }
+
     // ---- What can be done right now ----
 
     /// Every action on offer, in the order Tab visits them.
@@ -146,8 +171,18 @@ impl App {
                 acts.extend([Act::Topic, Act::Explain]);
                 if self.waiting().is_some() {
                     acts.push(Act::Stop);
-                } else if self.problem.is_some() {
-                    acts.push(Act::Retry);
+                } else {
+                    if self.problem.is_some() {
+                        acts.push(Act::Retry);
+                    }
+                    if let Some(e) = self.explanation() {
+                        if e.level.simpler().is_some() {
+                            acts.push(Act::Simpler);
+                        }
+                        if e.level.deeper().is_some() {
+                            acts.push(Act::Deeper);
+                        }
+                    }
                 }
             }
         }
@@ -159,6 +194,9 @@ impl App {
         match act {
             Act::Retry => Some('r'),
             Act::CheckAgain => Some('c'),
+            Act::Topic => Some('n'),
+            Act::Deeper => Some('d'),
+            Act::Simpler => Some('s'),
             _ => None,
         }
     }
@@ -217,8 +255,11 @@ impl App {
                         .into_iter()
                         .find(|a| self.hotkey(*a) == Some(c));
                     if let Some(act) = hit {
-                        self.focus = act;
-                        self.run(act);
+                        self.set_focus(act);
+                        // For a text box, the letter only moves there.
+                        if !act.is_input() {
+                            self.run(act);
+                        }
                     }
                 }
             }
@@ -255,19 +296,28 @@ impl App {
                     self.set_focus(Act::Topic);
                 } else {
                     self.asked = self.topic.text().trim().to_string();
-                    self.explain();
+                    self.versions.clear();
+                    self.explain(Level::One);
                 }
             }
-            Act::Retry => self.explain(),
+            Act::Retry => self.explain(self.asked_level),
             Act::CheckAgain => {
                 self.checks += 1;
                 self.check_claude();
             }
+            Act::Deeper => self.show_level(self.shown.deeper()),
+            Act::Simpler => self.show_level(self.shown.simpler()),
             Act::Stop => {
                 self.stop_job();
-                // Ready for a different topic: typing replaces the old one.
-                self.topic.select_all();
-                self.set_focus(Act::Topic);
+                if self.explanation().is_some() {
+                    // Stopped on the way to another level: the open one is still here.
+                    self.focus = self.reading_focus();
+                    self.goal = Goal::Anchor;
+                } else {
+                    // Ready for a different topic: typing replaces the old one.
+                    self.topic.select_all();
+                    self.set_focus(Act::Topic);
+                }
             }
         }
         self.fix_focus();
@@ -309,15 +359,39 @@ impl App {
         true
     }
 
-    fn explain(&mut self) {
-        self.explanation = None;
+    /// Moves the open topic to another level, asking Claude only if that version is new.
+    fn show_level(&mut self, level: Option<Level>) {
+        let Some(level) = level else { return };
+        if self.version(level).is_some() {
+            self.shown = level;
+            self.problem = None;
+            self.focus = self.reading_focus();
+            self.goal = Goal::Anchor;
+        } else {
+            self.explain(level);
+        }
+    }
+
+    /// Where Enter should point while the learner reads.
+    fn reading_focus(&self) -> Act {
+        let acts = self.actions();
+        let first = [Act::Deeper, Act::Simpler]
+            .into_iter()
+            .find(|a| acts.contains(a));
+        first.unwrap_or(Act::Topic)
+    }
+
+    fn explain(&mut self, level: Level) {
         self.problem = None;
+        self.asked_level = level;
         let topic = self.asked.clone();
+        let before = level.simpler().and_then(|l| self.version(l)).cloned();
         let explainer = self.explainer.clone();
         self.start(move |cancel, progress| {
-            Done::Explained(explainer.explain(&topic, Level::One, None, cancel, progress))
+            Done::Explained(explainer.explain(&topic, level, before.as_ref(), cancel, progress))
         });
         self.set_focus(Act::Stop);
+        self.goal = Goal::Anchor;
     }
 
     // ---- Background work ----
@@ -399,9 +473,10 @@ impl App {
                 }
             }
             Done::Explained(Ok(e)) => {
-                self.explanation = Some(e);
+                self.shown = e.level;
+                self.versions.push(e);
                 self.topic.clear();
-                self.focus = Act::Topic;
+                self.focus = self.reading_focus();
                 self.goal = Goal::Anchor;
             }
             Done::Explained(Err(problem)) => {

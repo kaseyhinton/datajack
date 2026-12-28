@@ -30,7 +30,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     let left = area.x + (area.width - width) / 2;
     let row = |y: u16| Rect::new(left, area.y + y, width, 1);
 
-    frame.render_widget(Paragraph::new(header(app)), row(0));
+    frame.render_widget(Paragraph::new(header(app, width as usize)), row(0));
     frame.render_widget(
         Paragraph::new(footer(app, width as usize)),
         row(area.height - 1),
@@ -88,8 +88,13 @@ fn place(app: &mut App, doc: &super::doc::Doc) {
     app.scroll = app.scroll.min(last);
 }
 
-fn header(app: &App) -> Line<'static> {
-    Line::from(vec![Span::styled("DATAJACK", app.theme.heading())])
+/// The name on the left, and the level on the right, where scrolling cannot hide it.
+fn header(app: &App, width: usize) -> Line<'static> {
+    let left = Span::styled("DATAJACK", app.theme.heading());
+    let level = app.level_in_use();
+    let right = Span::styled(format!("Level {}", level.number()), app.theme.level(level));
+    let gap = width.saturating_sub(left.width() + right.width());
+    Line::from(vec![left, Span::raw(" ".repeat(gap)), right])
 }
 
 fn footer(app: &App, width: usize) -> Line<'static> {
