@@ -3,3 +3,4 @@
 pub mod claude;
 pub mod paths;
 pub mod teach;
+pub mod ui;

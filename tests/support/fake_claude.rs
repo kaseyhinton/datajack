@@ -79,6 +79,12 @@ fn write_answer(args: &[String], prompt: &str) {
     let shape = &schema["properties"];
     say(serde_json::json!({"type":"system","subtype":"init"}));
 
+    if let Some(ms) = std::env::var("FAKE_DELAY")
+        .ok()
+        .and_then(|n| n.parse().ok())
+    {
+        std::thread::sleep(Duration::from_millis(ms));
+    }
     let number = |name: &str| {
         std::env::var(name)
             .ok()

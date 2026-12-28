@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #4
+**Next:** Story #5
 
 ## Could not check
 
@@ -29,3 +29,11 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 - [x] Special words are explained the first time (live, by reading the trial)
 - [x] Says which meaning it covers (live: "Mercury")
 - [x] A trial of ten topics meets all of these: [trials/ten-topics.md](trials/ten-topics.md)
+
+### Story #4: Enter a topic and read the explanation
+
+- [x] A learner can type a topic or a question and send it (live, test)
+- [x] The screen shows that the app is working (live, test)
+- [x] The explanation appears on the same screen, under the topic name (live, test)
+- [x] The learner can stop waiting and enter a different topic (live, test)
+- [x] If something goes wrong, a plain message says what to do next (live with no connection, test)

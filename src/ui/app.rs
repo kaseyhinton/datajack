@@ -1,0 +1,352 @@
+//! What the app knows, and what happens when the learner does something.
+
+use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::{Duration, Instant};
+
+use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+
+use super::input::TextInput;
+use super::theme::{Colors, Theme};
+use crate::claude::{Cancel, Claude, Problem, Progress};
+use crate::teach::{Explainer, Explanation};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Screen {
+    Learn,
+}
+
+/// Everything a learner can move to or press.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Act {
+    /// The box for a topic.
+    Topic,
+    Explain,
+    Stop,
+    Retry,
+}
+
+impl Act {
+    /// Whether this is a box to type in.
+    pub fn is_input(self) -> bool {
+        matches!(self, Act::Topic)
+    }
+}
+
+/// Work going on in the background.
+pub struct Job {
+    id: u64,
+    pub cancel: Cancel,
+    pub progress: Progress,
+    pub started: Instant,
+}
+
+enum Done {
+    Explained(Result<Explanation, Problem>),
+}
+
+enum News {
+    Progress(Progress),
+    Done(Done),
+}
+
+/// What the last drawing looked like, so keys can scroll it.
+#[derive(Default)]
+pub struct View {
+    pub height: usize,
+    pub lines: usize,
+}
+
+/// Where to scroll at the next drawing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Goal {
+    /// Stay put.
+    Stay,
+    /// Bring the focused action into sight.
+    Focus,
+    /// Show the start of new content.
+    Anchor,
+}
+
+pub struct App {
+    pub theme: Theme,
+    pub screen: Screen,
+    pub focus: Act,
+    pub scroll: usize,
+    pub goal: Goal,
+    pub view: View,
+    pub quit: bool,
+    pub job: Option<Job>,
+
+    pub topic: TextInput,
+    /// The topic last asked for.
+    pub asked: String,
+    pub explanation: Option<Explanation>,
+    pub problem: Option<Problem>,
+
+    explainer: Explainer,
+    next_job: u64,
+    /// Held by every piece of background work until it has really ended.
+    working: Arc<()>,
+    tx: Sender<(u64, News)>,
+    rx: Receiver<(u64, News)>,
+}
+
+impl App {
+    pub fn new(claude: Claude, colors: Colors) -> Self {
+        let (tx, rx) = mpsc::channel();
+        App {
+            theme: Theme::new(colors),
+            screen: Screen::Learn,
+            focus: Act::Topic,
+            scroll: 0,
+            goal: Goal::Stay,
+            view: View::default(),
+            quit: false,
+            job: None,
+            topic: TextInput::default(),
+            asked: String::new(),
+            explanation: None,
+            problem: None,
+            explainer: Explainer::new(claude),
+            next_job: 0,
+            working: Arc::new(()),
+            tx,
+            rx,
+        }
+    }
+
+    // ---- What can be done right now ----
+
+    /// Every action on offer, in the order Tab visits them.
+    pub fn actions(&self) -> Vec<Act> {
+        let mut acts = Vec::new();
+        match self.screen {
+            Screen::Learn => {
+                acts.extend([Act::Topic, Act::Explain]);
+                if self.job.is_some() {
+                    acts.push(Act::Stop);
+                } else if self.problem.is_some() {
+                    acts.push(Act::Retry);
+                }
+            }
+        }
+        acts
+    }
+
+    /// The letter that presses an action, when no text box is in use.
+    pub fn hotkey(&self, act: Act) -> Option<char> {
+        match act {
+            Act::Retry => Some('r'),
+            _ => None,
+        }
+    }
+
+    fn set_focus(&mut self, act: Act) {
+        self.focus = act;
+        self.goal = Goal::Focus;
+    }
+
+    // ---- Keys ----
+
+    pub fn event(&mut self, event: Event) {
+        match event {
+            Event::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
+            Event::Paste(text) => {
+                if let Some(input) = self.focused_input() {
+                    input.insert(&text);
+                    self.goal = Goal::Focus;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn focused_input(&mut self) -> Option<&mut TextInput> {
+        match self.focus {
+            Act::Topic => Some(&mut self.topic),
+            _ => None,
+        }
+    }
+
+    fn key(&mut self, key: KeyEvent) {
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL)
+            && !key.modifiers.contains(KeyModifiers::ALT);
+        match key.code {
+            KeyCode::Char('q' | 'c') if ctrl => self.quit = true,
+            KeyCode::Esc => self.escape(),
+            KeyCode::Enter => self.run(self.focus),
+            KeyCode::Tab => self.move_focus(1),
+            KeyCode::BackTab => self.move_focus(-1),
+            KeyCode::PageDown => self.scroll_by(self.view.height.saturating_sub(2) as isize),
+            KeyCode::PageUp => self.scroll_by(-(self.view.height.saturating_sub(2) as isize)),
+            KeyCode::Down => self.scroll_by(1),
+            KeyCode::Up => self.scroll_by(-1),
+            _ => {
+                if let Some(input) = self.focused_input() {
+                    if input.key(key) {
+                        self.goal = Goal::Focus;
+                    }
+                } else if let KeyCode::Char(c) = key.code
+                    && !ctrl
+                {
+                    let c = c.to_ascii_lowercase();
+                    let hit = self
+                        .actions()
+                        .into_iter()
+                        .find(|a| self.hotkey(*a) == Some(c));
+                    if let Some(act) = hit {
+                        self.focus = act;
+                        self.run(act);
+                    }
+                }
+            }
+        }
+    }
+
+    fn move_focus(&mut self, by: isize) {
+        let acts = self.actions();
+        let at = acts.iter().position(|a| *a == self.focus).unwrap_or(0) as isize;
+        let next = (at + by).rem_euclid(acts.len() as isize) as usize;
+        self.set_focus(acts[next]);
+    }
+
+    fn scroll_by(&mut self, by: isize) {
+        self.scroll = self.scroll.saturating_add_signed(by);
+        self.goal = Goal::Stay;
+    }
+
+    fn escape(&mut self) {
+        if self.job.is_some() {
+            self.run(Act::Stop);
+        }
+    }
+
+    // ---- Actions ----
+
+    pub fn run(&mut self, act: Act) {
+        if !self.actions().contains(&act) {
+            return;
+        }
+        match act {
+            Act::Topic | Act::Explain => {
+                if self.topic.is_blank() {
+                    self.set_focus(Act::Topic);
+                } else {
+                    self.asked = self.topic.text().trim().to_string();
+                    self.explain();
+                }
+            }
+            Act::Retry => self.explain(),
+            Act::Stop => {
+                self.stop_job();
+                // Ready for a different topic: typing replaces the old one.
+                self.topic.select_all();
+                self.set_focus(Act::Topic);
+            }
+        }
+        self.fix_focus();
+    }
+
+    /// Moves focus off an action that is no longer there.
+    fn fix_focus(&mut self) {
+        let acts = self.actions();
+        if !acts.contains(&self.focus) {
+            self.focus = acts[0];
+        }
+    }
+
+    fn explain(&mut self) {
+        self.explanation = None;
+        self.problem = None;
+        let topic = self.asked.clone();
+        let explainer = self.explainer.clone();
+        self.start(move |cancel, progress| {
+            Done::Explained(explainer.explain(&topic, cancel, progress))
+        });
+        self.set_focus(Act::Stop);
+    }
+
+    // ---- Background work ----
+
+    fn start(
+        &mut self,
+        work: impl FnOnce(&Cancel, &mut dyn FnMut(Progress)) -> Done + Send + 'static,
+    ) {
+        self.stop_job();
+        self.next_job += 1;
+        let id = self.next_job;
+        let cancel = Cancel::default();
+        self.job = Some(Job {
+            id,
+            cancel: cancel.clone(),
+            progress: Progress::Thinking,
+            started: Instant::now(),
+        });
+        let tx = self.tx.clone();
+        let working = self.working.clone();
+        std::thread::spawn(move || {
+            let _working = working;
+            let done = work(&cancel, &mut |p| {
+                let _ = tx.send((id, News::Progress(p)));
+            });
+            let _ = tx.send((id, News::Done(done)));
+        });
+    }
+
+    fn stop_job(&mut self) {
+        if let Some(job) = self.job.take() {
+            job.cancel.cancel();
+        }
+    }
+
+    /// Stops background work and waits a moment for it, so no Claude is left running.
+    pub fn shut_down(&mut self) {
+        self.stop_job();
+        let start = Instant::now();
+        while Arc::strong_count(&self.working) > 1 && start.elapsed() < Duration::from_secs(3) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Takes in news from background work. Returns whether anything changed.
+    pub fn catch_up(&mut self) -> bool {
+        let mut changed = false;
+        while let Ok((id, news)) = self.rx.try_recv() {
+            // News from work the learner stopped is ignored.
+            let Some(job) = self.job.as_mut().filter(|j| j.id == id) else {
+                continue;
+            };
+            changed = true;
+            match news {
+                News::Progress(p) => job.progress = p,
+                News::Done(done) => {
+                    self.job = None;
+                    self.finish(done);
+                    self.fix_focus();
+                }
+            }
+        }
+        changed
+    }
+
+    fn finish(&mut self, done: Done) {
+        match done {
+            Done::Explained(Ok(e)) => {
+                self.explanation = Some(e);
+                self.topic.clear();
+                self.focus = Act::Topic;
+                self.goal = Goal::Anchor;
+            }
+            Done::Explained(Err(problem)) => {
+                self.problem = Some(problem);
+                self.set_focus(Act::Retry);
+            }
+        }
+    }
+
+    /// How long the screen can wait before it must be drawn again, if at all.
+    pub fn next_frame(&self) -> Option<Duration> {
+        self.job.as_ref().map(|_| Duration::from_millis(100))
+    }
+}

@@ -22,3 +22,13 @@ The plan leaves room in places. These are the choices that matter, and why.
 - **The app checks the word limit itself.** Claude aims for 120 to 160 words. If an answer is
   over 200, it is asked once for a shorter one. If that is still too long, it is cut at the end
   of a sentence.
+
+## Screens (Story #4)
+
+- **Every screen is one page of lines that wraps and scrolls**, so it fits any window. Each
+  screen also lists the actions it offers right now. Tab, Enter and the letter shortcuts all
+  use that list, so nothing can be pressed that is not on the screen.
+- **Slow work never runs on the screen's thread**, so typing stays quick.
+- **After "Stop", the old topic stays in the box as selected text.** Typing replaces it.
+- `cargo run --example look` runs the real app in a hidden terminal, presses keys and takes
+  pictures. It is how the screens were checked.

@@ -1,0 +1,192 @@
+//! The colours and what each one means.
+
+use ratatui::style::{Color, Modifier, Style};
+
+/// How many colours the terminal can show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Colors {
+    /// Millions.
+    Full,
+    /// 256.
+    Indexed,
+    /// 16, on the terminal's own background.
+    Basic,
+    /// None: only bold, underline and reversed text.
+    None,
+}
+
+impl Colors {
+    /// Works it out from the environment. `DATAJACK_COLORS` overrides it.
+    pub fn detect() -> Self {
+        Self::from_env(|name| std::env::var(name).ok().filter(|v| !v.is_empty()))
+    }
+
+    fn from_env(var: impl Fn(&str) -> Option<String>) -> Self {
+        match var("DATAJACK_COLORS").as_deref() {
+            Some("full") => return Colors::Full,
+            Some("256") => return Colors::Indexed,
+            Some("16") => return Colors::Basic,
+            Some("none") => return Colors::None,
+            _ => {}
+        }
+        if var("NO_COLOR").is_some() {
+            return Colors::None;
+        }
+        let term = var("TERM").unwrap_or_default();
+        let many = matches!(var("COLORTERM").as_deref(), Some("truecolor" | "24bit"));
+        if many || var("WT_SESSION").is_some() {
+            Colors::Full
+        } else if term.contains("256color") {
+            Colors::Indexed
+        } else if term.is_empty() && cfg!(windows) {
+            // Every Windows console that can run this app shows full colour.
+            Colors::Full
+        } else {
+            Colors::Basic
+        }
+    }
+}
+
+/// One colour of the palette: its exact shade, and the nearest of the basic 16.
+#[derive(Clone, Copy)]
+struct Shade(u8, u8, u8, Color);
+
+const BACKGROUND: Shade = Shade(0x0A, 0x0E, 0x16, Color::Reset);
+const TEXT: Shade = Shade(0xDC, 0xE6, 0xEE, Color::Reset);
+const DIM: Shade = Shade(0x8A, 0x9B, 0xAD, Color::Gray);
+const LINE: Shade = Shade(0x3A, 0x4A, 0x5E, Color::DarkGray);
+const CYAN: Shade = Shade(0x22, 0xE6, 0xFF, Color::LightCyan);
+const VIOLET: Shade = Shade(0xB7, 0x94, 0xFF, Color::LightMagenta);
+const GREEN: Shade = Shade(0x4B, 0xF5, 0x9B, Color::LightGreen);
+const AMBER: Shade = Shade(0xFF, 0xC2, 0x4B, Color::LightYellow);
+const RED: Shade = Shade(0xFF, 0x7A, 0x85, Color::LightRed);
+
+#[derive(Debug, Clone, Copy)]
+pub struct Theme {
+    pub colors: Colors,
+}
+
+impl Theme {
+    pub fn new(colors: Colors) -> Self {
+        Theme { colors }
+    }
+
+    fn color(&self, Shade(r, g, b, basic): Shade) -> Color {
+        match self.colors {
+            Colors::Full => Color::Rgb(r, g, b),
+            Colors::Indexed => Color::Indexed(nearest_256(r, g, b)),
+            Colors::Basic => basic,
+            Colors::None => Color::Reset,
+        }
+    }
+
+    fn fg(&self, shade: Shade) -> Style {
+        Style::new().fg(self.color(shade))
+    }
+
+    /// The page itself.
+    pub fn page(&self) -> Style {
+        self.fg(TEXT).bg(self.color(BACKGROUND))
+    }
+
+    /// Text to read.
+    pub fn text(&self) -> Style {
+        self.fg(TEXT)
+    }
+
+    /// Labels, hints and other quiet text.
+    pub fn dim(&self) -> Style {
+        self.fg(DIM)
+    }
+
+    pub fn line(&self) -> Style {
+        self.fg(LINE)
+    }
+
+    pub fn heading(&self) -> Style {
+        self.fg(CYAN).add_modifier(Modifier::BOLD)
+    }
+
+    /// Things the learner can press.
+    pub fn action(&self) -> Style {
+        self.fg(VIOLET)
+    }
+
+    /// The one thing Enter will press.
+    pub fn focus(&self) -> Style {
+        match self.colors {
+            Colors::Full | Colors::Indexed => Style::new()
+                .fg(self.color(BACKGROUND))
+                .bg(self.color(CYAN))
+                .add_modifier(Modifier::BOLD),
+            _ => Style::new().add_modifier(Modifier::REVERSED | Modifier::BOLD),
+        }
+    }
+
+    pub fn good(&self) -> Style {
+        self.fg(GREEN)
+    }
+
+    pub fn warn(&self) -> Style {
+        self.fg(AMBER)
+    }
+
+    pub fn bad(&self) -> Style {
+        self.fg(RED)
+    }
+}
+
+/// The closest colour in the 6 by 6 by 6 cube or the grey ramp of a 256-colour terminal.
+fn nearest_256(r: u8, g: u8, b: u8) -> u8 {
+    const STEPS: [i32; 6] = [0, 95, 135, 175, 215, 255];
+    let far =
+        |a: [i32; 3], b: [i32; 3]| -> i32 { a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum() };
+    let want = [r as i32, g as i32, b as i32];
+    let near = want.map(|v| (0..6).min_by_key(|&i| (STEPS[i] - v).abs()).unwrap());
+    let cube = near.map(|i| STEPS[i]);
+    let gray = ((want.iter().sum::<i32>() / 3 - 8).max(0) / 10).min(23);
+    let gray_value = [8 + gray * 10; 3];
+    if far(gray_value, want) < far(cube, want) {
+        232 + gray as u8
+    } else {
+        (16 + 36 * near[0] + 6 * near[1] + near[2]) as u8
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn with(vars: &'static [(&str, &str)]) -> Colors {
+        Colors::from_env(|n| {
+            vars.iter()
+                .find(|(k, _)| *k == n)
+                .map(|(_, v)| v.to_string())
+        })
+    }
+
+    #[test]
+    fn picks_colours_the_terminal_can_show() {
+        assert_eq!(with(&[("TERM", "xterm-256color")]), Colors::Indexed);
+        assert_eq!(
+            with(&[("TERM", "xterm-256color"), ("COLORTERM", "truecolor")]),
+            Colors::Full
+        );
+        assert_eq!(with(&[("TERM", "linux")]), Colors::Basic);
+        assert_eq!(
+            with(&[("COLORTERM", "truecolor"), ("NO_COLOR", "1")]),
+            Colors::None
+        );
+        assert_eq!(
+            with(&[("NO_COLOR", "1"), ("DATAJACK_COLORS", "16")]),
+            Colors::Basic
+        );
+    }
+
+    #[test]
+    fn finds_the_nearest_of_256() {
+        assert_eq!(nearest_256(0, 0, 0), 16);
+        assert_eq!(nearest_256(255, 0, 0), 196);
+        assert_eq!(nearest_256(0x0A, 0x0E, 0x16), 232);
+    }
+}
