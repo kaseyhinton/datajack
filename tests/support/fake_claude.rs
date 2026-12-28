@@ -27,13 +27,11 @@ fn main() {
             std::thread::sleep(Duration::from_secs(60));
         }
         "limit" => {
-            println!(
-                "{}",
-                r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":4102444800,"isUsingOverage":false}}"#
+            print_line(
+                r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":4102444800,"isUsingOverage":false}}"#,
             );
-            println!(
-                "{}",
-                r#"{"type":"result","subtype":"success","is_error":true,"api_error_status":429,"result":"You've hit your limit"}"#
+            print_line(
+                r#"{"type":"result","subtype":"success","is_error":true,"api_error_status":429,"result":"You've hit your limit"}"#,
             );
             std::process::exit(1);
         }
@@ -43,6 +41,7 @@ fn main() {
         }
         "crash" => std::process::exit(3),
         "slow" => std::thread::sleep(Duration::from_secs(60)),
+        "write" => write_answer(&args, &prompt),
         // Reports what it was given, so tests can check it.
         _ => {
             let told = serde_json::json!({
@@ -59,4 +58,44 @@ fn main() {
             );
         }
     }
+}
+
+fn print_line(line: &str) {
+    println!("{line}");
+}
+
+fn say(value: serde_json::Value) {
+    println!("{value}");
+    std::io::stdout().flush().unwrap();
+}
+
+/// Gives a made-up answer in the shape that was asked for.
+fn write_answer(args: &[String], prompt: &str) {
+    let at = args
+        .iter()
+        .position(|a| a == "--json-schema")
+        .expect("a schema");
+    let schema: serde_json::Value = serde_json::from_str(&args[at + 1]).unwrap();
+    let shape = &schema["properties"];
+    say(serde_json::json!({"type":"system","subtype":"init"}));
+
+    let number = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .and_then(|n| n.parse::<usize>().ok())
+    };
+    let answer = if shape.get("text").is_some() {
+        let words = if prompt.contains("Rewrite it") {
+            number("FAKE_SHORTER").unwrap_or(120)
+        } else {
+            number("FAKE_WORDS").unwrap_or(120)
+        };
+        let sentence = "One small idea fits into **ten** plain words quite easily. ";
+        let text = sentence.repeat(words / 10);
+        serde_json::json!({"title":"Test topic","meaning":"","text":text})
+    } else {
+        panic!("the stand-in does not know this shape: {shape}");
+    };
+    say(serde_json::json!({
+        "type":"result","subtype":"success","is_error":false,"result":"","structured_output":answer}));
 }

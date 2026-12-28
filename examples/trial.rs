@@ -1,16 +1,20 @@
 //! Tries DataJack's writing out on the real Claude, and saves what came back to read.
 //!
-//!     cargo run --example trial -- link
+//!     cargo run --example trial -- topics
 //!
 //! This uses the Claude plan you are signed in to.
 
-use datajack::claude::{Cancel, Claude, Request};
+use std::fmt::Write;
+
+use datajack::claude::{Cancel, Claude, Problem, Request};
+use datajack::teach::{Explainer, Explanation, count_words};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("link") => link(),
-        _ => eprintln!("Trials: link"),
+        Some("topics") => topics(),
+        _ => eprintln!("Trials: link, topics"),
     }
 }
 
@@ -28,4 +32,67 @@ fn link() {
         Err(p) => println!("problem: {p:?} {:?}", p.message()),
     }
     println!("took {:.1}s", start.elapsed().as_secs_f32());
+}
+
+/// Runs jobs a few at a time and gives back their results in order.
+fn side_by_side<I: Sync, O: Send>(items: &[I], job: impl Fn(&I) -> O + Sync) -> Vec<O> {
+    const AT_ONCE: usize = 5;
+    items
+        .chunks(AT_ONCE)
+        .flat_map(|chunk| {
+            std::thread::scope(|s| {
+                let running: Vec<_> = chunk.iter().map(|i| s.spawn(|| job(i))).collect();
+                running
+                    .into_iter()
+                    .map(|r| r.join().unwrap())
+                    .collect::<Vec<_>>()
+            })
+        })
+        .collect()
+}
+
+fn save(name: &str, text: &str) {
+    let path = format!("docs/trials/{name}.md");
+    std::fs::write(&path, text).unwrap();
+    println!("Saved {path}");
+}
+
+/// Ten topics from different subjects, for Story 3.
+const TOPICS: [&str; 10] = [
+    "photosynthesis",
+    "Mercury",
+    "How does a mortgage work?",
+    "the French Revolution",
+    "recursion",
+    "jazz",
+    "Why is the sky blue?",
+    "Bayes theorem",
+    "stoicism",
+    "how vaccines work",
+];
+
+fn topics() {
+    let explainer = Explainer::new(Claude::new());
+    let results = side_by_side(&TOPICS, |topic| {
+        explainer.explain(topic, &Cancel::default(), &mut |_| {})
+    });
+    let mut out = String::from("# Trial: ten topics at level 1\n");
+    for (topic, result) in TOPICS.iter().zip(&results) {
+        write_up(&mut out, topic, result);
+    }
+    save("ten-topics", &out);
+}
+
+fn write_up(out: &mut String, topic: &str, result: &Result<Explanation, Problem>) {
+    writeln!(out, "\n## Typed: {topic}\n").unwrap();
+    match result {
+        Err(p) => writeln!(out, "FAILED: {p:?}").unwrap(),
+        Ok(e) => {
+            writeln!(out, "**{}** ({} words)\n", e.title, count_words(&e.text)).unwrap();
+            if let Some(m) = &e.meaning {
+                writeln!(out, "_{m}_\n").unwrap();
+            }
+            writeln!(out, "{}", e.text).unwrap();
+        }
+    }
 }

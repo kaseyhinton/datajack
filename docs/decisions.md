@@ -16,3 +16,9 @@ The plan leaves room in places. These are the choices that matter, and why.
   retry for minutes.
 - **Models:** `sonnet` writes, `haiku` takes notes on long books. `DATAJACK_MODEL` and
   `DATAJACK_READER_MODEL` change them.
+
+## Explanations (Story #3)
+
+- **The app checks the word limit itself.** Claude aims for 120 to 160 words. If an answer is
+  over 200, it is asked once for a shorter one. If that is still too long, it is cut at the end
+  of a sentence.

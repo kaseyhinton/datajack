@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #3
+**Next:** Story #4
 
 ## Could not check
 
@@ -21,3 +21,11 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 - [x] Tells when Claude is not signed in (live with an empty Claude settings folder, test)
 - [x] A lost connection or a usage limit gives a clear reason (connection: live, 2.5 seconds;
   usage limit: test only, see above)
+
+### Story #3: Write a short, plain explanation of any topic
+
+- [x] Any topic or question gets an explanation (live)
+- [x] 200 words or fewer (live: 145 to 177 words; test: longer answers are rewritten, then cut)
+- [x] Special words are explained the first time (live, by reading the trial)
+- [x] Says which meaning it covers (live: "Mercury")
+- [x] A trial of ten topics meets all of these: [trials/ten-topics.md](trials/ten-topics.md)
