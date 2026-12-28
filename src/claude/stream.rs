@@ -167,7 +167,12 @@ impl Stream {
             if let Some(reset) = self.limit {
                 return Err(Problem::UsageLimit(reset));
             }
-            let said = if text.is_empty() { complaints } else { &text };
+            // Some failures have no text, only a short code and a list of what went wrong.
+            let code = format!("{} {}", result["subtype"], result["errors"]);
+            let said = [text.as_str(), complaints, &code]
+                .into_iter()
+                .find(|s| !s.trim().is_empty())
+                .unwrap_or_default();
             return Err(explain(said, result["api_error_status"].as_u64()));
         }
         let data = result

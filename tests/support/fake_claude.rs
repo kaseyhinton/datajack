@@ -104,7 +104,40 @@ fn write_answer(args: &[String], prompt: &str) {
             .ok()
             .and_then(|n| n.parse::<usize>().ok())
     };
-    let answer = if shape.get("text").is_some() {
+    let answer = if shape.get("questions").is_some() {
+        let count = number("FAKE_QUESTIONS").unwrap_or(3);
+        let questions: Vec<serde_json::Value> = (1..=count)
+            .map(|n| {
+                serde_json::json!({"question": format!("Question number {n}?"),
+                "answer": format!("Full answer {n}."), "step": n})
+            })
+            .collect();
+        serde_json::json!({ "questions": questions })
+    } else if shape.get("verdict").is_some() {
+        // The answer itself says what the verdict should be.
+        let (_, answer) = prompt.split_once("<learners_answer>\n").unwrap();
+        let verdict = ["right", "partly"]
+            .into_iter()
+            .find(|v| answer.starts_with(v))
+            .unwrap_or("missed");
+        match std::env::var("FAKE_REASONS").as_deref() {
+            Ok("none") => serde_json::json!({"verdict":verdict,"right":"","missed":""}),
+            _ => serde_json::json!({"verdict":verdict,"right":"You knew this bit.",
+                "missed":"You left this out, because it is easy to miss."}),
+        }
+    } else if shape.get("suits").is_some() {
+        let suits = std::env::var_os("FAKE_NO_EXAMPLE").is_none();
+        let moves = number("FAKE_MOVES").unwrap_or(3);
+        let steps: Vec<serde_json::Value> = (1..=moves)
+            .map(|n| {
+                serde_json::json!({"done": format!("Did thing {n}."),
+                "why": format!("Reason {n}.")})
+            })
+            .collect();
+        serde_json::json!({"suits":suits,"problem":"The solved problem.","steps":steps,
+            "similar_problem":"The problem to try.","similar_answer":"The answer is 42.",
+            "similar_working":"Do the same things."})
+    } else if shape.get("steps").is_some() {
         let words = if prompt.contains("Rewrite it") {
             number("FAKE_SHORTER").unwrap_or(120)
         } else {
@@ -114,12 +147,25 @@ fn write_answer(args: &[String], prompt: &str) {
         let level = prompt
             .split_once("at level ")
             .map_or("?", |(_, rest)| &rest[..1]);
-        let text = match words {
-            0 => String::new(),
-            _ => format!("LEVEL{level} {}", sentence.repeat(words / 10)),
-        };
+        // Three steps, together one word more than was asked for.
+        let each = words / 30;
+        let steps: Vec<serde_json::Value> = [
+            ("Alpha", each),
+            ("Beta", each),
+            ("Gamma", (words / 10).saturating_sub(2 * each)),
+        ]
+        .into_iter()
+        .map(|(name, count)| {
+            let mark = match name {
+                "Alpha" if words > 0 => format!("LEVEL{level} "),
+                _ => String::new(),
+            };
+            serde_json::json!({"title": name, "text": format!("{mark}{}", sentence.repeat(count))})
+        })
+        .collect();
+        let has_example = std::env::var("FAKE_TOPIC").as_deref() != Ok("history");
         research(&std::env::var("FAKE_WEB").unwrap_or_default());
-        serde_json::json!({"title":"Test topic","meaning":"","text":text, "pages_used":[
+        serde_json::json!({"title":"Test topic","meaning":"","steps":steps,"has_example":has_example,"pages_used":[
             {"name":"Page one","url":"https://one.example/a"},
             {"name":"Page two","url":"https://two.example/b"},
             {"name":"Made up","url":"https://made-up.example/c"}]})

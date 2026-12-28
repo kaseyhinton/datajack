@@ -1,11 +1,15 @@
 //! What Claude is asked to write for the learner.
 
+mod example;
 mod explain;
 mod level;
+mod quiz;
 pub(crate) mod research;
 
-pub use explain::{Explainer, Explanation};
+pub use example::{Example, ExampleWriter, Move};
+pub use explain::{Explainer, Explanation, Step};
 pub use level::Level;
+pub use quiz::{Check, Question, Quizzer, Verdict};
 pub use research::Research;
 
 use serde::de::DeserializeOwned;

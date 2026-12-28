@@ -67,6 +67,15 @@ impl Level {
         }
     }
 
+    /// How many small steps an explanation is split into.
+    pub fn steps(self) -> &'static str {
+        match self {
+            Level::One => "3 or 4",
+            Level::Two => "4 or 5",
+            _ => "5 or 6",
+        }
+    }
+
     /// How to write for this level.
     pub fn style(self) -> &'static str {
         match self {

@@ -79,3 +79,13 @@ programs that use it get blocked. So:
   War and Peace is about 37.
 - **Summaries always use plain words**, whatever level the learner chose, as Story #15 asks.
 - **Summaries tell the ending**, because they cover the book from start to end.
+
+## Small steps, questions and examples (Stories #19, #21 and #23)
+
+- **The steps are the explanation.** Claude writes it as named steps in one go. "Show it all at
+  once" puts the same steps under each other, so the two never disagree.
+- **Questions and examples are written when the learner asks**, not ahead of time. That costs a
+  short wait and saves the learner's Claude plan when they skip them.
+- **Claude says with each explanation whether there is something to solve.** That decides whether a
+  worked example is offered.
+- **"I don't know" shows the full answer at once**, without asking Claude.

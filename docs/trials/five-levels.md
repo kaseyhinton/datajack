@@ -2,258 +2,602 @@
 
 ## Typed: photosynthesis, level 1: Plain words
 
-**Photosynthesis** (149 words)
+**Photosynthesis** (190 words)
 
-Photosynthesis is how plants make their own food using sunlight.
+**1. Plants make their own food**
 
-A plant takes in water, mostly through its roots. It also takes in carbon dioxide, a gas in the air, through tiny holes in its leaves. Then it uses energy from light to turn these into sugar. The sugar feeds the plant and helps it grow.
+Photosynthesis is the way plants use sunlight to make their own food.
 
-This happens mainly in the leaves. They contain chlorophyll, the green stuff that catches light.
+You get food by eating. A plant builds its food itself, mostly inside its leaves. Algae (simple plant-like living things, such as pond scum) and some tiny germs called bacteria can do this too.
 
-The plant also gives off oxygen, the gas we need to breathe.
+**2. Gathering the ingredients**
 
-Think of it like a kitchen that runs on sunshine. Water and carbon dioxide are the ingredients, sugar is the meal, and oxygen is let out into the air.
+Think of a leaf as a little kitchen. It needs water, which usually comes up from the soil through the roots. It also needs carbon dioxide, a gas in the air.
 
-It matters because almost all food on Earth starts this way. When you eat an apple, you are eating something a plant built. Even meat comes from animals that ate plants, or ate other animals that did.
+The energy to do the cooking comes from sunlight. A green coloring in the leaf, called chlorophyll, catches that light.
+
+**3. Making sugar and oxygen**
+
+Using the light's energy, the plant turns water and carbon dioxide into sugar. The sugar stores some of that energy, ready for later use.
+
+The plant also makes oxygen, a gas it lets out into the air.
+
+**4. Why it matters to you**
+
+You need oxygen to breathe, and photosynthesis supplies it.
+
+It also feeds you. When you eat an apple, you get energy that began as sunlight. Even cheese depends on it, because cows eat plants to live and make milk.
+
+Something to solve or do: true
+
+Pages used:
+- ENCYCLOPEDIC ENTRY: https://education.nationalgeographic.org/resource/photosynthesis/
+- 5 1 overview of photosynthesis: https://openstax.org/books/concepts-biology/pages/5-1-overview-of-photosynthesis
 
 ## Typed: photosynthesis, level 2: High school
 
-**Photosynthesis** (228 words)
+**Photosynthesis** (287 words)
 
-Photosynthesis is the process that converts light energy into chemical energy stored in glucose, a simple sugar. Its overall equation is 6CO₂ + 6H₂O + light energy → C₆H₁₂O₆ + 6O₂.
+**1. The overall reaction**
 
-It takes place in chloroplasts, organelles (small structures inside cells) found mostly in the leaf's mesophyll, or middle tissue. Gases pass through stomata, adjustable pores that also let water vapor escape. This creates a trade-off: closing them saves water but cuts off the carbon dioxide supply.
+Photosynthesis is the process that converts light energy into chemical energy stored in carbohydrates. Its overall equation is:
 
-The first stage, the light-dependent reactions, occurs in thylakoids, flattened membrane sacs. Pigments absorb mainly red and blue light, exciting electrons. These pass along an electron transport chain, a series of proteins, releasing energy used to make ATP and NADPH, two molecules that carry energy. Water is split to replace the lost electrons, and this splitting is the source of the released oxygen.
+6CO₂ + 6H₂O + light energy → C₆H₁₂O₆ + 6O₂
 
-The second stage, the Calvin cycle, occurs in the stroma, the fluid around the thylakoids. An enzyme (a protein that speeds up reactions) called rubisco attaches carbon dioxide to a five-carbon molecule, a step known as carbon fixation. ATP and NADPH then power the production of a three-carbon sugar, G3P, which can be used to build glucose.
+C₆H₁₂O₆ is glucose, a sugar. The equation summarizes many smaller reactions. In plants and algae, they happen inside chloroplasts, which are organelles (specialized structures within cells).
 
-The rate depends on light intensity, carbon dioxide concentration and temperature. Whichever is in shortest supply or furthest from ideal is the limiting factor. Extra light, for instance, stops helping once carbon dioxide runs short.
+**2. Where the parts are**
+
+Carbon dioxide enters a leaf through stomata, which are tiny adjustable pores.
+
+Inside each chloroplast are flattened membrane sacs called thylakoids, surrounded by a fluid called the stroma. Thylakoid membranes hold pigments (light-absorbing molecules). The main one, chlorophyll, absorbs mostly red and blue light and reflects green, which is why leaves look green.
+
+**3. Light-dependent reactions**
+
+The first stage occurs in the thylakoid membranes. Light energizes electrons in chlorophyll, and they pass along a chain of proteins. Water molecules are split to replace those electrons, releasing the oxygen.
+
+The moving electrons help produce two energy-carrying molecules: ATP, the cell's short-term energy supply, and NADPH, which also delivers high-energy electrons.
+
+**4. The Calvin cycle**
+
+The second stage occurs in the stroma. It does not use light directly, but it needs the ATP and NADPH.
+
+An enzyme (a protein that speeds up a reaction) called rubisco attaches carbon dioxide to a five-carbon molecule. This is carbon fixation. Further reactions produce a three-carbon sugar called G3P. Some G3P goes toward making glucose, while the rest rebuilds the five-carbon molecule.
+
+**5. What limits the rate**
+
+A limiting factor is whatever is in shortest supply and so holds the process back. Light intensity, carbon dioxide level and temperature can each do this.
+
+For example, on a hot, dry day, stomata close to save water. This also restricts incoming carbon dioxide, slowing the Calvin cycle even in bright sunshine.
+
+Something to solve or do: true
+
+Pages used:
+- Light Dependent Reactions: https://openlab.citytech.cuny.edu/bio1101coursehub/lessons/lab/photosynthesis/page-2
+- courses.lumenlearning.com: https://courses.lumenlearning.com/ivytech-wmopen-nmbiology/chapter/photosynthesis/
+- www.encyclopedia.com: https://www.encyclopedia.com/science/news-wires-white-papers-and-books/photosynthesis
 
 ## Typed: photosynthesis, level 3: Early college
 
-**Photosynthesis** (300 words)
+**Photosynthesis** (345 words)
 
-Photosynthesis is a set of coupled redox reactions in which light energy drives electrons from water to carbon dioxide, producing carbohydrate and releasing oxygen.
+**1. A light-driven redox process**
 
-Moving electrons this way is energetically uphill, so two photosystems in the thylakoid membrane work in series. In photosystem II, light energy reaches the reaction center, P680, which gives up an excited electron. Oxidized P680 is a strong enough oxidant to pull electrons from water. The electron then travels through plastoquinone, the cytochrome b6f complex and plastocyanin to photosystem I, where a second photon re-energizes it so it can ultimately reduce NADP⁺.
+Photosynthesis is a light-powered oxidation-reduction process: electrons are taken from water and ultimately used to reduce carbon dioxide into sugar.
 
-Electron flow also pumps protons into the thylakoid lumen, and water splitting releases more there. The resulting gradient drives protons back out through ATP synthase, making ATP. This is chemiosmosis, the same principle used in mitochondria.
+Water is oxidized, meaning it loses electrons, while carbon is reduced, meaning it gains them. This transfer is energetically uphill, so it cannot proceed without an energy input.
 
-In the stroma, the Calvin cycle spends that ATP and NADPH. Fixing 3 CO₂ costs 9 ATP and 6 NADPH and yields six G3P. Five are recycled to regenerate the CO₂ acceptor, RuBP, leaving a net gain of one. A six-carbon glucose therefore requires 18 ATP and 12 NADPH.
+**2. Two photosystems capture light**
 
-Linear electron flow alone supplies too little ATP for this ratio. Cyclic electron flow around photosystem I helps cover the shortfall by pumping protons without making NADPH.
+The thylakoid membrane contains two photosystems. In each, hundreds of pigment molecules funnel absorbed energy to a reaction center, where an electron is excited and transferred away.
 
-Rubisco can also react with O₂ instead of CO₂, starting photorespiration, which releases previously fixed carbon and consumes energy. This worsens in hot, dry conditions. C4 plants and CAM plants limit it by concentrating CO₂ around rubisco, separating initial carbon capture from the Calvin cycle in space or in time, respectively.
+Photosystem II, with reaction center P680, acts first. Photosystem I, with P700, acts second. The numbers reflect the red wavelengths, in nanometers, that each absorbs best.
 
-A common misconception is that the Calvin cycle is a "dark reaction" that runs at night. It needs no photons directly, but it depends on ATP and NADPH from the light reactions, and several of its enzymes are activated by light.
+**3. Electron flow builds a gradient**
+
+P680 recovers its lost electrons from water. Meanwhile, excited electrons travel through plastoquinone, the cytochrome complex and plastocyanin to photosystem I.
+
+Energy released along this route pumps protons (hydrogen ions) into the thylakoid lumen, the space inside each sac. Photosystem I then re-excites the electrons, which reduce NADP+ to NADPH.
+
+**4. Chemiosmosis makes ATP**
+
+The result is a proton concentration much higher in the lumen than in the stroma. This difference stores potential energy, rather like water behind a dam.
+
+Protons flow back through ATP synthase, an enzyme spanning the membrane, which uses that movement to join phosphate to ADP. This coupling of ion flow to ATP production is called chemiosmosis.
+
+**5. Counting the Calvin cycle's cost**
+
+Three turns fix three CO₂ onto RuBP (ribulose bisphosphate), eventually yielding six G3P. Only one is net gain; five regenerate RuBP.
+
+Those turns cost 9 ATP and 6 NADPH. One glucose requires two net G3P, so the bill is 18 ATP and 12 NADPH.
+
+A common mistake is thinking released oxygen comes from CO₂. It comes from water.
+
+**6. When rubisco grabs oxygen**
+
+Rubisco can also bind O₂ instead of CO₂, starting photorespiration. Salvaging the product consumes energy and releases previously fixed CO₂.
+
+This increases when temperature is high or the leaf's CO₂ to O₂ ratio is low. C4 plants, such as maize, counter it by first capturing carbon with another enzyme, then concentrating CO₂ around rubisco.
+
+Something to solve or do: true
+
+Pages used:
+- 8.2 The Light-Dependent Reactions of Photosynthesis, OpenStax Biology 2e: https://openstax.org/books/biology-2e/pages/8-2-the-light-dependent-reactions-of-photosynthesis
+- 8 3 using light energy to make organic molecules: https://openstax.org/books/biology-2e/pages/8-3-using-light-energy-to-make-organic-molecules
+- Photorespiration, Wikipedia: https://en.wikipedia.org/wiki/Photorespiration
 
 ## Typed: photosynthesis, level 4: Late college
 
-**Photosynthesis** (329 words)
+**Photosynthesis** (407 words)
 
-Photosynthesis is chemiosmotic energy transduction coupled to carbon reduction; in oxygenic form, its net chemistry is CO₂ + 2H₂O → (CH₂O) + O₂ + H₂O, with all the O₂ derived from water.
+**1. Climbing the redox gradient**
 
-The Z-scheme, proposed by Hill and Bendall, is a map of midpoint redox potentials. Excitation makes a reaction-centre chlorophyll a far stronger reductant, and charge separation is kinetically trapped because forward transfers outpace recombination. Antenna excitons migrate by mechanisms spanning Förster hopping to delocalised Redfield-type transfer. Early claims that long-lived electronic quantum coherence drives this efficiency have largely been reinterpreted as mostly vibrational coherence.
+Oxygenic photosynthesis uses two serial photoreactions to drive electrons from the H₂O/O₂ couple (midpoint potential about +0.82 V) to NADP⁺/NADPH (about −0.32 V), against the thermodynamic gradient.
 
-At the oxygen-evolving complex, a Mn₄CaO₅ cluster accumulates oxidising equivalents through the Kok cycle, S₀ to S₄, releasing O₂ after four photochemical turnovers. The mechanism of O–O bond formation remains debated: oxo–oxyl radical coupling (favoured by Siegbahn) versus nucleophilic attack of water on a high-valent Mn-oxo.
+The Z-scheme maps this on a redox-potential axis. Photoexcitation makes each reaction centre a far stronger reductant, and charge separation traps that energy before it decays. Downhill transfers between carriers then limit wasteful recombination.
 
-Mitchell's Q cycle in cytochrome b6f deposits two protons in the lumen per electron. With a c₁₄ ring, as in spinach, ATP synthase needs 14 protons per 3 ATP. Linear flow supplies about 6 H⁺ per 2 electrons, giving roughly 1.29 ATP per NADPH against the Calvin cycle's minimum of 1.5. Cyclic flow (via PGR5/PGRL1 or the NDH complex) and the water–water cycle adjust this budget.
+**2. Four-step water oxidation**
 
-Regulation matters as much as stoichiometry. Lumen acidification triggers non-photochemical quenching through PsbS and the xanthophyll cycle, and slows b6f. Thioredoxin links stromal enzyme activity to redox state, while rubisco activase removes inhibitory sugar phosphates.
+P680⁺ is an exceptionally strong oxidant, roughly +1.2 V. It extracts electrons through a redox-active tyrosine from the oxygen-evolving complex, a Mn₄CaO₅ cluster.
 
-The Farquhar–von Caemmerer–Berry model treats C3 leaf assimilation as the minimum of rubisco-limited and RuBP-regeneration-limited rates, with triose phosphate utilisation often added as a third limit. It assumes steady state and a known CO₂ concentration at rubisco, so it strains under fluctuating light and uncertain mesophyll conductance.
+In Kok's model, the cluster advances through S states, storing one oxidizing equivalent per photochemical turnover. After four accumulate, O₂ is released and the cycle resets. This couples one-electron photochemistry to four-electron water oxidation. The detailed O–O bond-forming mechanism remains debated.
 
-Rubisco's weak discrimination against O₂ is often explained as a transition-state trade-off between specificity and carboxylation rate (Tcherkez and colleagues). Broader kinetic surveys, such as Flamholz and colleagues', find that correlation weaker than proposed, leaving open how far the enzyme can be improved.
+**3. Q cycle and control**
+
+At cytochrome b₆f, plastoquinol oxidation bifurcates electron flow. One electron passes through the Rieske iron-sulfur protein toward plastocyanin. The other crosses the b-type hemes to reduce quinone at a second site.
+
+This Q cycle delivers two protons to the lumen per electron transferred onward. Plastoquinol oxidation is typically rate-limiting, and lumen acidification slows it further. This photosynthetic control protects photosystem I from excess electrons.
+
+**4. The ATP shortfall**
+
+Linear flow releasing one O₂ yields two NADPH and deposits about 12 protons in the lumen: four from water and eight through b₆f.
+
+Chloroplast ATP synthase has a rotor ring of 14 c subunits and three catalytic sites, implying 4.67 H⁺ per ATP, hence about 2.57 ATP. The Calvin-Benson cycle needs 3. This structural ratio is not directly validated; some thermodynamic estimates favour about 4.
+
+**5. Balancing the energy budget**
+
+Cyclic electron flow around photosystem I returns electrons from ferredoxin to the plastoquinone pool, adding proton motive force without net NADPH production. Two routes are recognized: one involving PGR5 and PGRL1, another using the proton-pumping NDH complex.
+
+The water-water cycle, which returns electrons to oxygen, and malate export of reducing equivalents also help match supply to fluctuating metabolic demand.
+
+**6. Rubisco and photorespiratory trade-offs**
+
+Rubisco's carboxylation and oxygenation compete at one active site. Kinetically, faster carboxylation tends to come with weaker CO₂/O₂ specificity, constraining improvement.
+
+Oxygenation produces 2-phosphoglycolate, whose recycling raises ATP and reductant demand. The conventional account treats this as costly salvage, cutting C3 productivity by up to roughly 25%. An alternative emphasizes benefits: dissipating excess reductant, supporting nitrate assimilation and contributing to redox signalling. Suppressing it may therefore yield less than carbon budgets predict.
+
+Something to solve or do: true
+
+Pages used:
+- Photorespiration, Wikipedia: https://en.wikipedia.org/wiki/Photorespiration
+- Light-dependent reactions, Wikipedia: https://en.wikipedia.org/wiki/Light-dependent_reactions
+- Trade-offs of a high chloroplast ATP synthase H+/ATP ratio (Davis and Kramer), Frontiers in Plant Science: https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2019.01778/full
 
 ## Typed: photosynthesis, level 5: Professional
 
-**Photosynthesis** (439 words)
+**Photosynthesis** (484 words)
 
-Photosynthesis is the light-driven conversion of excitation energy into redox and electrochemical potential that sustains autotrophic carbon fixation, and its realised efficiency is set as much by kinetic bottlenecks and photoprotection as by thermodynamics.
+**1. A coupled redox and carbon system**
 
-PSII operates near the edge of what chlorophyll chemistry permits. P680⁺, at roughly +1.25 V, can drive water oxidation but also threatens its own protein scaffold. Primary charge separation is thought to start largely from ChlD1 rather than the special pair. D1 turnover by FtsH and Deg proteases is a running repair cost, and whether photodamage begins mainly at the Mn cluster or through ³P680-sensitised ¹O₂ is still argued. PSI is vulnerable too, particularly to fluctuating light when acceptor-side limitation builds. Flavodiiron proteins protect it in cyanobacteria through mosses and gymnosperms, but angiosperms have lost them.
+Oxygenic photosynthesis is light-driven water oxidation coupled to CO₂ reduction, and its performance reflects compromises among quantum yield, photoprotection and metabolic flexibility.
 
-Serial-crystallography work at XFELs has resolved an additional oxygen ligand (Ox or O6) appearing during the S₂ to S₃ transition. S₄ itself remains elusive: time-resolved X-ray and infrared studies constrain the final step, including proton release preceding O₂ formation, without settling the bond-forming intermediate.
+In practice, the limiting process shifts with irradiance, CO₂, temperature and time scale: light capture and electron transport, carboxylation capacity, or end-product use. Steady-state stoichiometries therefore constrain the system but poorly predict its behaviour under fluctuating light, where regulatory kinetics and ion fluxes matter as much as catalytic capacity.
 
-The red limit is softer than textbooks once implied. Acaryochloris uses chlorophyll d, and some cyanobacteria remodel their photosystems with chlorophyll f under far-red light, apparently trading energetic headroom, and in some cases photoprotective margin, for extra photons.
+**2. Water oxidation is still unresolved**
 
-On the carbon side, plant rubisco turns over only a few times per second, and photorespiration can cost around a quarter of fixed carbon in C3 leaves at 25 °C, more when hot or dry. Carboxysomes, pyrenoids, C4 and CAM suppress oxygenation by concentrating CO₂ at an energetic price, so their advantage depends on temperature, light and CO₂. Identification of the required chaperones now permits plant rubisco assembly in E. coli, opening it to higher-throughput engineering.
+The S₂→S₃ transition is widely modelled as binding an additional substrate-derived oxygen, though its presence and protonation state have been disputed. One QM/MM proposal is a carousel rearrangement: W3 binds Mn4, displacing neighbouring ligands and shifting O5 to a new position. Pivot alternatives also exist.
 
-Yield engineering has moved into field trials. Accelerating NPQ relaxation raised tobacco biomass by about 15% and, in one soybean study, seed yield in some plots by considerably more, but results in other species and seasons have been inconsistent. Synthetic glycolate bypasses have also produced large gains in tobacco. Translation remains uncertain because canopy architecture, sink strength and nitrogen economy can absorb leaf-level improvements.
+An XFEL S₃ model placing two oxygens about 1.5 Å apart suggested early O–O bonding. Critics noted 40% occupancy for the new atom and absent 2Fo−Fc density. A leading computational alternative defers oxyl–oxo coupling to S₄.
 
-Phenotyping has its own traps. PAM-derived electron transport depends on assumed leaf absorptance and PSII excitation partitioning. Gas-exchange estimates of Vcmax shift with the mesophyll conductance and kinetic constants assumed. Solar-induced fluorescence tracks GPP well across broad spatial and temporal averages, but the relationship can break down at leaf scale or under stress, when NPQ and photochemical yields decouple. Even global terrestrial GPP is unsettled: the conventional figure near 120 Pg C per year has been challenged by isotope and carbonyl sulfide constraints suggesting substantially higher values.
+**3. Proton accounting and pmf partitioning**
+
+Assuming 3 H⁺ per electron in linear flow and a c₁₄ rotor, ATP/NADPH is about 1.29, short of the Calvin–Benson demand of 1.5 before other sinks. Both stoichiometries matter: an obligate Q cycle underpins the former, while direct validation of the latter is lacking.
+
+The pmf's composition matters too. ΔpH engages qE and restrains b₆f, whereas large Δψ can favour PSII recombination and singlet oxygen formation. Thylakoid ion fluxes therefore tune regulation at a given total pmf.
+
+**4. Why keep a large c-ring**
+
+Kinetic simulations suggest that c₁₄ may let ATP synthesis proceed while limiting both Δψ and lumen acidification. Smaller rings would economise protons but require a larger pmf. This photoprotective rationale remains a hypothesis.
+
+Engineered c₁₅ tobacco tests the system from the other direction. ATP synthase content fell to about 25% of wild type, while pmf rose, mainly as Δψ, without increased NPQ or photosynthetic control. Compensatory cyclic flow may be too small to detect: roughly 7% more PSI yield could suffice.
+
+**5. How constrained is Rubisco?**
+
+Cross-species correlations among kcat, KC, KO and specificity underpin the view that Rubisco lies near a catalytic Pareto frontier. Those analyses often treated species as independent observations.
+
+Bouvier and colleagues' phylogenetically corrected analysis weakened every trade-off. The strongest remaining one, between kcat for carboxylation and KC, was about 21–37%. In angiosperms, phylogenetic constraint explained about 30% of kinetic variation, versus 9% for all catalytic trade-offs combined.
+
+**6. Implications for engineering**
+
+Bouvier's interpretation is that slow rbcL evolution, compounded by requirements for folding, assembly, stability and high abundance, has restricted exploration of sequence space. Better kinetic combinations may therefore be accessible. However, tree construction from rbcL alone, cross-method normalisation and measurement error qualify the estimates, and weak correlations do not demonstrate that a particular variant is attainable.
+
+Similarly, altering proton stoichiometry or electron partitioning should be assessed at canopy-relevant conditions, especially fluctuating light. Gains in steady-state efficiency can compromise regulatory headroom.
+
+Something to solve or do: true
+
+Pages used:
+- pmc.ncbi.nlm.nih.gov: https://pmc.ncbi.nlm.nih.gov/articles/PMC10231360
+- pmc.ncbi.nlm.nih.gov: https://pmc.ncbi.nlm.nih.gov/articles/PMC8233502
+- pmc.ncbi.nlm.nih.gov: https://pmc.ncbi.nlm.nih.gov/articles/PMC5644713
+- Hypothesis article on ATP synthase c-ring size and photoprotection (Frontiers in Plant Science): https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2019.01778/full
 
 ## Typed: inflation, level 1: Plain words
 
-**Inflation** (148 words)
+**Inflation** (167 words)
 
-_This covers inflation in money and prices; the word can also mean filling something with air, or a rapid expansion of the early universe._
+_This covers inflation in money and prices; in astronomy, "cosmic inflation" means the very fast growth of the early universe._
 
-Inflation is when prices in general go up over time, so each coin or note buys less than before.
+**1. Prices rising over time**
 
-Picture your pocket money. Say a sandwich costs 4 dollars this year. Next year the same sandwich costs 5 dollars. If you still have 4 dollars, you can no longer buy it. One price rising is not enough to call it inflation. It means many things are getting more expensive, like food, rent and bus rides.
+Inflation is a general rise in prices over time. It is not just one thing getting dearer. Many things cost more, so each coin buys less.
 
-Why does it happen? Sometimes people want to buy more than shops and factories can make. Sometimes it costs more to make things, perhaps because fuel got expensive.
+Imagine your usual shopping cost $100 last year and costs $103 now. For that shopping, prices rose by 3 percent, or 3 extra dollars per 100.
 
-Inflation matters because it affects what people can afford. If your pay grows more slowly than prices, you can buy less. Money saved in a jar loses buying power too.
+**2. Why it matters**
 
-A little inflation is normal. Very fast inflation makes it hard for families to plan.
+Inflation matters because your money may not stretch as far. If your pay or pocket money stays the same while prices climb, you can afford less.
+
+Savings can lose buying power too. A jar of cash holds the same number of dollars, but those dollars get you fewer things.
+
+**3. Why prices rise**
+
+One cause is that people want to buy more than businesses can make, so sellers raise prices. Another is that making things gets more expensive, perhaps because fuel costs more.
+
+Central banks, the main banks that manage a country's money, try to keep inflation low and steady. They can make borrowing cost more, which slows spending.
+
+Something to solve or do: true
+
+Pages used:
+- ## Inflation: Prices on the Rise: https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/inflation/index.md
+- Understanding inflation: https://www.bundesbank.de/en/tasks/topics/understanding-inflation-667096
+- What is inflation?, European Central Bank: https://www.ecb.europa.eu/ecb-and-you/explainers/tell-me-more/html/what_is_inflation.en.html
 
 ## Typed: inflation, level 2: High school
 
-**Inflation** (221 words)
+**Inflation** (247 words)
 
-_This covers inflation in economics; the word can also mean the rapid expansion of the early universe in cosmology._
+_This covers inflation in economics (rising prices), not the inflation of the early universe in cosmology._
 
-Inflation is a sustained rise in the general price level, which lowers the purchasing power of money (what a unit of money can buy).
+**1. Measuring the price level**
 
-Economists track it with a price index. The Consumer Price Index (CPI) follows the cost of a "basket" of goods and services that a typical household buys, giving more weight to big items such as housing. The inflation rate is the percentage change in that index: (new CPI − old CPI) ÷ old CPI × 100. If the index moves from 200 to 206, inflation is 3%.
+Inflation is a sustained rise in the price level, the average price of goods and services.
 
-Demand-pull inflation happens when aggregate demand (total spending in the economy) grows faster than the economy's capacity to produce. Cost-push inflation happens when production costs jump and firms pass them on, as in the oil shocks of the 1970s.
+A consumer price index (CPI) usually tracks it using a "basket" of household purchases. Items are weighted by spending share, so housing outweighs salt.
 
-It can also feed itself. If workers expect higher prices, they ask for higher wages, and firms then raise prices to cover them. This is called a wage-price spiral.
+Inflation rate = (new index − old index) ÷ old index × 100. From 250 to 260 is 4%.
 
-Central banks, such as the US Federal Reserve, often aim for about 2% a year. To slow inflation, they raise interest rates. Borrowing becomes more expensive, so households and businesses spend less, which eases pressure on prices.
+**2. Demand-pull inflation**
 
-At the extreme is hyperinflation. In Germany in 1923, prices rose so fast that paper money became nearly worthless. The opposite, a falling price level, is called deflation.
+Demand-pull inflation happens when spending grows faster than the economy can sustainably produce.
+
+Suppose households go on a spending spree. Firms hire more, perhaps offering higher wages, and pass costs into prices. Extra wages can fuel more spending.
+
+**3. Cost-push inflation**
+
+Cost-push inflation starts with supply: production gets harder or costlier, so firms make less and charge more.
+
+In 1973, an oil embargo helped roughly quadruple oil prices. Many economies suffered stagflation: high inflation, weak growth and rising unemployment.
+
+**4. The role of expectations**
+
+Inflation expectations, what people think prices will do next, can be self-fulfilling.
+
+Workers expecting price jumps push for bigger raises. Firms then raise prices, seemingly confirming the fear: a wage-price spiral. When people trust inflation will settle, temporary shocks tend to fade.
+
+**5. How central banks respond**
+
+Many central banks set inflation targets. The US Federal Reserve aims for 2% over the longer run, using the PCE price index, not CPI.
+
+Against high inflation, a central bank can raise interest rates. Borrowing costs more and saving pays more, slowing spending. This works best on demand-pull inflation, since it can't create oil or repair failed harvests.
+
+Something to solve or do: true
+
+Pages used:
+- Why does the Federal Reserve aim for inflation of 2 percent?, Federal Reserve: https://www.federalreserve.gov/faqs/economy_14400.htm
+- Consumer Price Index Questions and Answers, US Bureau of Labor Statistics: https://www.bls.gov/cpi/questions-and-answers.htm
+- Causes of Inflation: https://www.rba.gov.au/education/resources/explainers/causes-of-inflation.html
 
 ## Typed: inflation, level 3: Early college
 
-**Inflation** (303 words)
+**Inflation** (371 words)
 
-_This covers inflation in economics, not the inflation of the early universe in cosmology._
+_This covers inflation in economics, not cosmic inflation, the rapid expansion of the early universe._
 
-Inflation is a persistent increase in the overall price level, and explaining it means asking what moves total spending, production costs and expectations.
+**1. The output gap**
 
-In the aggregate demand and aggregate supply model, a rightward shift in demand raises both output and prices in the short run. A leftward shift in short-run supply raises prices while output falls, a painful mix called stagflation. A one-time shift only lifts the price level once. For inflation to continue, spending has to keep growing, which usually requires monetary policy to accommodate it.
+Inflation, the ongoing climb in the overall price level, depends partly on how hard an economy is running. Economists measure this with the output gap: actual output compared with potential output, what can be produced without straining capacity.
 
-The quantity theory expresses this as MV = PY: money supply times velocity equals the price level times real output. In growth rates, inflation is approximately money growth plus velocity growth minus real output growth. With money growing 7%, velocity steady and output growing 3%, inflation is about 4%. The link is fairly reliable over long periods and at high inflation rates, but weak year to year at low rates, partly because velocity shifts.
+Above potential, firms compete for scarce workers and materials, pushing up costs and prices. Below it, spare capacity tends to slow inflation.
 
-The expectations-augmented Phillips curve adds that inflation depends on expected inflation, the gap between unemployment and its natural rate, and supply shocks. Holding unemployment below the natural rate tends to push inflation above what people expected. As they revise their expectations, the short-run tradeoff shifts. This is why central banks care about credibility: if the public trusts the target, expectations stay anchored and temporary shocks fade more easily.
+**2. The Phillips curve**
 
-Interest rates work through the real rate, roughly the nominal rate minus expected inflation (the Fisher relation). If the central bank raises its rate from 3% to 4% while expected inflation climbs from 2% to 5%, the real rate falls from 1% to about −1%, so policy has actually loosened.
+Unemployment offers another gauge of this pressure. The short-run Phillips curve says that, other things equal, lower unemployment comes with higher inflation. A modern version is:
 
-A common misunderstanding is that lower inflation means lower prices. A drop from 8% to 3% is disinflation: prices are still rising, only more slowly.
+inflation = expected inflation − b × (unemployment − natural rate) + supply shock
+
+The natural rate is the unemployment rate consistent with stable inflation, and b measures how strongly inflation responds.
+
+**3. Why the trade-off fades**
+
+Suppose expected inflation is 3%, the natural rate 5%, b is 0.5, and there is no supply shock. Holding unemployment at 3% gives 4% inflation.
+
+If people then expect 4%, the same unemployment produces 5%. The short-run curve has shifted up. In the long run, expectations catch up and unemployment returns to its natural rate, so the long-run Phillips curve is vertical.
+
+**4. Money over the long run**
+
+Money matters too. Sustained growth in the money supply helps keep inflation going even when output is at potential. The quantity theory of money stresses this link, which is more useful over long periods than for predicting next month's prices, because many prices adjust slowly.
+
+**5. Real interest rates**
+
+Central banks steer demand through interest rates, but what matters for borrowing is the real rate: roughly the nominal rate minus expected inflation.
+
+If the nominal rate is 5% and expected inflation rises from 2% to 4%, the real rate falls from 3% to 1%, encouraging spending. To restrain demand, the central bank must therefore raise its nominal rate by more than expected inflation rose.
+
+**6. Limits and a misconception**
+
+These relationships are not fixed. The Phillips curve has flattened in recent years, meaning slack or overheating has had a weaker effect on inflation. Supply shocks can also raise inflation and unemployment together.
+
+A common mistake is thinking that falling inflation means falling prices. A drop from 7% to 3% is disinflation: prices still rise, only more slowly. A falling price level is deflation.
+
+Something to solve or do: true
+
+Pages used:
+- How does the Phillips curve relate to monetary policy?: https://www.bde.es/wbe/en/areas-actuacion/politica-monetaria/preguntas-frecuentes/politica-monetaria-y-estabilidad-precios/como-se-relaciona-la-curva-de-phillips-con-la-politica-monetaria.html
+- Phillips curve - Wikipedia: https://en.wikipedia.org/wiki/Phillips_curve
+- 10.3 Monetary Policy, Prices, and Inflation: https://saylordotorg.github.io/text_macroeconomics-theory-through-applications/s14-03-monetary-policy-prices-and-inf.html
 
 ## Typed: inflation, level 4: Late college
 
-**Inflation** (409 words)
+**Inflation** (391 words)
 
-_This covers inflation in economics, a sustained rise in the price level; in cosmology, the word means a brief period of extremely rapid expansion of the early universe._
+_This covers inflation in economics, a rising price level, not cosmic inflation in cosmology._
 
-Inflation is a sustained rise in the general price level, and modern theory treats its path as the joint outcome of price-setting behaviour, expectations and the policy regime.
+**1. A forward-looking Phillips curve**
 
-The workhorse account is the New Keynesian Phillips curve: π(t) = β E[π(t+1)] + κx(t) + u(t). Here π is inflation, β a discount factor, x the output gap and u a cost-push shock. It is usually derived from monopolistically competitive firms under Calvo pricing, where each firm may reset its price only with a fixed probability each period. Rarer resetting means a smaller κ, a flatter curve. Solving forward shows that current inflation reflects the whole expected path of gaps and shocks, so credible announcements matter immediately.
+Inflation is a sustained rise in the general price level, and the workhorse New Keynesian account derives it from the pricing decisions of monopolistically competitive firms.
 
-The baseline struggles with persistence. It implies inflation can jump freely, whereas measured inflation often looks inertial. Hybrid versions add lagged inflation through indexation or rule-of-thumb pricing, as in Christiano, Eichenbaum and Evans, though these fit better than they are microfounded. Calvo timing is also open to the Lucas critique, since firms should reprice more often when inflation is high. State-dependent (menu cost) models, such as Golosov and Lucas, let them choose when, and can imply much weaker real effects of money.
+Under Calvo pricing, each firm resets its price in any period with a fixed probability. Because that price may persist, resetters weigh expected future marginal costs. Log-linearising around zero steady-state inflation gives π(t) = βE(t)π(t+1) + κx(t) + u(t), where x is the output gap and u a cost-push shock.
 
-Closing the model requires policy. Under a Taylor rule, determinacy typically requires the nominal rate to respond more than one for one to inflation (the Taylor principle). This assumes fiscal policy adjusts surpluses to stabilise debt. The fiscal theory of the price level (Leeper, Sims, Woodford, Cochrane) considers the reverse regime: if surpluses do not respond, the price level adjusts until the real value of nominal debt equals the present value of expected surpluses. Monetarists following Friedman instead put money growth at the centre, a view weakened operationally by unstable money demand.
+**2. What the model implies**
 
-Credibility has its own theory. Kydland and Prescott, then Barro and Gordon, showed that discretionary policymakers who want output above its natural level generate an inflation bias with no lasting output gain. This helps motivate independent central banks and explicit targets.
+Solving forward, current inflation equals the discounted sum of expected future output gaps and cost-push shocks. Credible commitments about future policy therefore affect prices today.
 
-Empirically, the slope is the sore point. Inflation moved surprisingly little after 2008 despite large swings in unemployment, consistent with a flat curve, anchored expectations or mismeasured slack. The 2021 to 2023 surge reopened the debate. Bernanke and Blanchard attribute most of the early US rise to price shocks and sectoral shortages, with labour market tightness contributing a smaller but more persistent share. Others stress excess demand, fiscal expansion or nonlinearity in the Phillips curve when labour markets are very tight.
+The slope κ falls as prices become stickier. It also depends on real rigidities, such as strategic complementarity among price setters, which make firms reluctant to move far from competitors. Without cost-push shocks, stabilising inflation also stabilises the welfare-relevant gap, the so-called divine coincidence.
+
+**3. Where the assumptions strain**
+
+The purely forward-looking curve struggles to reproduce inflation persistence. Hybrid versions, associated with Galí and Gertler, add lagged inflation through backward-looking price setters or indexation, though microeconomic support for indexation is weak.
+
+Calvo's fixed reset probability is also restrictive. State-dependent, or menu-cost, models let firms choose when to adjust. US consumer price data show the monthly share of prices changing roughly doubling between 2019 and late 2021, which can steepen the curve.
+
+**4. Explaining the pandemic surge**
+
+Bernanke and Blanchard attribute most early US pandemic-era inflation to commodity price shocks and sectoral shortages, with labour market tightness becoming relatively more important later. Fiscal expansion contributed mainly through demand in supply-constrained markets.
+
+Benigno and Eggertsson instead emphasise nonlinearity: the Phillips curve steepens sharply when vacancies are high relative to unemployment. Waller highlighted two readings of the apparent steepening: shifting expectations, or more frequent repricing with expectations anchored. He favoured the latter, while wanting more evidence.
+
+**5. What anchors the price level**
+
+New Keynesian determinacy usually assumes active monetary policy, following the Taylor principle, and passive fiscal policy that adjusts surpluses to stabilise debt.
+
+The fiscal theory of the price level, championed by Cochrane, reverses that assignment: the real value of nominal government debt must equal the present value of expected primary surpluses. News of weaker surpluses, unmatched by lower discount rates, can raise prices. Critics, including monetarists, dispute whether this provides a distinct or convincing mechanism compared with money-based accounts.
+
+Something to solve or do: true
+
+Pages used:
+- by John H. Cochrane¹: https://bfi.uchicago.edu/?p=4253
+- What caused the U.S. pandemic-era inflation?, Brookings: https://www.brookings.edu/articles/what-caused-the-u-s-pandemic-era-inflation/
+- March 31, 2023: https://www.federalreserve.gov/newsevents/speech/waller20230331a.htm
 
 ## Typed: inflation, level 5: Professional
 
-**Inflation** (455 words)
+**Inflation** (556 words)
 
-_This covers inflation in economics (rising prices), not cosmological inflation, the early rapid expansion of the universe._
+_This covers price inflation in macroeconomics, not cosmic inflation in cosmology._
 
-Inflation is sustained growth in the aggregate price level, and the live professional questions concern measurement, identification of its drivers, and how far policy can rely on anchored expectations.
+**1. Where the slope comes from**
 
-Measurement is not innocuous. CPI and PCE differ in weights, scope and formula (modified Laspeyres versus Fisher), with CPI typically running a few tenths higher. Owners' equivalent rent imputes shelter from rents on existing leases, so it lags new-lease indices by around a year. The Boskin Commission put upward CPI bias near 1.1 points in 1996; later methodological changes shrank but did not eliminate estimated bias. Exclusion cores, trimmed means and medians trade timeliness against signal, and their ranking as forecasters is unstable across samples.
+Inflation is persistent growth in the aggregate price level, and much of the live dispute concerns how, and how nonlinearly, real activity and costs pass into it.
 
-Forecasting remains humbling. Atkeson and Ohanian showed that Phillips curve forecasts often failed to beat a random walk in recent inflation after the mid-1980s. Stock and Watson's unobserved components model with stochastic volatility captures the changing variance of trend and transitory parts, and indicates that the trend became much more stable before 2020.
+It helps to write the NKPC in real marginal cost, with pass-through coefficient λ. The familiar gap slope κ is then λ times the elasticity of marginal cost with respect to the output gap.
 
-Identification of the structural slope is hampered because policy offsets demand shocks, biasing reduced-form estimates toward zero, while supply shocks confound the sign. GMM estimates using lagged instruments, as in Galí and Gertler, suffer from weak identification (Mavroeidis, Plagborg-Møller and Stock). Regional variation helps: Hazell, Herreño, Nakamura and Steinsson difference out common expectations and policy and find a small slope, attributing much of the Volcker disinflation to shifting long-run expectations.
+That factorisation matters. A steeper reduced-form curve could reflect faster price pass-through, a convex mapping from activity to costs (for instance through wage setting), or both. Aggregate inflation-unemployment scatters cannot by themselves separate these.
 
-On microdata, frequency of price change is nearly flat at low inflation but rises at high inflation (Nakamura et al. on the Great Inflation; Alvarez et al. on Argentina). This favours state dependence in large-shock regimes and helps explain fast 2021 to 2022 pass-through. Under small shocks, Calvo and menu cost models can be nearly observationally equivalent in aggregate (Auclert et al.).
+**2. Why aggregate identification fails**
 
-Expectations are the other weak joint. FIRE is rejected in survey data: Coibion and Gorodnichenko find that mean forecast revisions predict errors, consistent with information rigidity. Household and firm expectations are higher and more dispersed than professional ones, and it is unsettled which enter price setting. Reis and others argue that de-anchoring showed early in cross-sectional disagreement and skew.
+Time-series estimation faces simultaneity. Cost-push shocks raise inflation while depressing activity, and a central bank that offsets demand shocks removes the very variation that would identify κ. Under optimal discretion, the targeting rule can even induce a negative correlation between inflation and the gap.
 
-Policy debates follow. The Fed's 2020 flexible average inflation targeting addressed ELB asymmetry, but its 2025 framework review dropped the makeup strategy. Whether the target should exceed 2 percent turns on r*, the welfare cost of price dispersion, and the credibility cost of moving it. The sacrifice ratio is regime-dependent: the 2023 disinflation came with little rise in unemployment, which supporters of a nonlinear curve read as movement down its steep segment, and others as unwinding supply shocks plus anchoring. These accounts have different implications for the next surge, and a single episode cannot cleanly separate them.
+Expectations compound the problem. Survey measures, market measures and full-information rational expectations imply different residual inflation to be explained. External instruments help, but aggregate macro shocks often leave them weak and estimates imprecise.
+
+**3. Using regional variation**
+
+Hazell, Herreño, Nakamura and Steinsson exploit US state variation, building non-tradable price indexes back to 1978. Common monetary policy and long-run expectations can be differenced out, and a multiregion model maps the regional slope into its aggregate counterpart.
+
+They find a small slope, even in the early 1980s, with only modest later flattening. Their reading is that the Volcker-era disinflation owed much to shifting long-run expectations, and that subsequent stability reflects firmer anchoring. External validity remains a question: non-tradables over mostly ordinary cycles may say little about extreme states.
+
+**4. When Calvo approximates menu costs**
+
+State dependence need not overturn time-dependent aggregation. Auclert, Rigato, Rognlie and Straub show that the canonical menu cost model is, to first order, equivalent to a mixture of two time-dependent models, capturing the extensive and intensive margins.
+
+Numerically, a single Calvo model with a suitably chosen frequency approximates the mixture well. The resulting curve is steeper than raw adjustment frequency would suggest. The scope condition is crucial: this is a result about shocks that are not too large, so it cannot license linear extrapolation into major cost surges.
+
+**5. Large shocks and firm evidence**
+
+Gagliardone, Gertler, Lenzu and Tielens study Belgian manufacturers over 2000 to 2023, measuring each firm's gap between actual and desired price. For gaps within roughly 10 percent, pricing looks close to Calvo. Further out, adjustment hazards rise and pass-through nearly doubles.
+
+Aggregate nonlinearity emerges when a large shock shifts the whole gap distribution. Their threshold is roughly a 20 percent annual rise in the cost index. This is direct evidence of convex cost pass-through, though from one sector and country. It does not establish convexity in labour market slack.
+
+**6. The unsettled tightness question**
+
+Convexity in vacancies relative to unemployment is more contested. Beaudry, Hou and Portier, using cross-city and aggregate US data, argue that apparent nonlinearity can arise from inadequate controls for inflation expectations, and judge the supporting evidence very fragile.
+
+The policy stakes are large. A steep segment implies cheaper disinflation from a tight starting point and greater overheating risk. A flat curve with moving expectations puts the weight on anchoring. With few extreme-tightness episodes, confounded by supply shocks, the macro data have limited power to discriminate. State-contingent conclusions should therefore be held loosely.
+
+Something to solve or do: true
+
+Pages used:
+- Does the Phillips Curve Steepen When Costs Surge? (Liberty Street Economics, New York Fed): https://libertystreeteconomics.newyorkfed.org/2026/02/does-the-phillips-curve-steepen-when-costs-surge/
+- IDEAS home Printed from https://ideas.repec.org/p/nbr/nberwo/33522.html: https://ideas.repec.org/p/nbr/nberwo/33522.html
+- econpapers.repec.org: https://econpapers.repec.org/RePEc:nbr:nberwo:28005
+- RePEc:oup:qjecon:v:139:y:2024:i:1:p:121 186: https://econpapers.repec.org/RePEc:oup:qjecon:v:139:y:2024:i:1:p:121-186.
 
 ## Typed: the causes of World War I, level 1: Plain words
 
-**Causes of World War I** (165 words)
+**Causes of World War I** (157 words)
 
-World War I, fought from 1914 to 1918, started because tensions between Europe's powerful countries had been building for years, and one killing set them off.
+**1. A tense Europe**
 
-The big countries were rivals. They competed for land, trade and power, and raced to build bigger armies and navies. Many people also had strong nationalism, which means deep pride in their own people, and some groups wanted to rule themselves.
+World War I, which began in 1914, grew out of rivalry between powerful countries, and one killing set it off.
 
-Countries had also formed alliances, which are promises to support each other. This meant a fight between two could pull in many more.
+Germany was quickly getting richer and stronger. It built up its navy, which worried Britain. Countries also competed to control lands far away.
 
-Think of a room full of dry wood. The spark came in June 1914, when a young Bosnian Serb shot Franz Ferdinand, next in line to rule Austria-Hungary. Austria-Hungary blamed Serbia and declared war. Russia got ready to help Serbia. Germany backed Austria-Hungary and declared war on Russia and France. When Germany marched through Belgium, Britain joined in.
+**2. Pride and teams**
 
-This matters because millions died, and it shows how a small event can grow into a disaster.
+Many people felt strong nationalism, which means deep loyalty to their own people. Some groups wanted to break free and have their own country.
+
+The big powers had also formed alliances, which are promises to back each other. It was like friends vowing to join any fight.
+
+**3. The spark**
+
+In June 1914, Franz Ferdinand, next in line to rule Austria-Hungary, was shot dead. The killing was tied to people from Serbia's ethnic group, the Serbs, who wanted a bigger Serbian nation.
+
+Austria-Hungary blamed Serbia and, with Germany's support, declared war. Russia backed Serbia. Soon the promises pulled more countries in, and a local quarrel became a huge war.
+
+Something to solve or do: false
+
+Pages used:
+- Six Causes of World War I: https://online.norwich.edu/online/about/resource-library/six-causes-world-war-i
+- why did world war i happen: https://www.cfr.org/education/learn/reading/why-did-world-war-i-happen
 
 ## Typed: the causes of World War I, level 2: High school
 
-**Causes of World War I** (230 words)
+**Causes of World War I** (289 words)
 
-World War I grew out of long-term pressures among Europe's great powers, which a crisis in the summer of 1914 turned into open war.
+**1. Rival alliance blocs**
 
-Textbooks often name militarism (building up armed forces and letting military planning shape policy), alliances, imperialism (controlling other lands for wealth and power) and nationalism. Each made the others more dangerous.
+World War I grew from long-term tensions among Europe's great powers, which a 1914 crisis turned into war.
 
-Germany, unified in 1871, became an industrial giant. When it expanded its navy, Britain felt threatened and answered by building more dreadnoughts, a new type of heavily armed battleship. Britain also drew closer to its old rivals, France and Russia. By 1907 Europe had split into two blocs: the Triple Entente of those three, and the Triple Alliance of Germany, Austria-Hungary and Italy.
+Under the alliance system, states pledged support if a member was attacked. Germany, Austria-Hungary and Italy formed the Triple Alliance (1882). By 1907, agreements linked France, Russia and Britain in the Triple Entente. With two camps, one dispute could draw in many states.
 
-The Balkans were the weakest point. As the Ottoman Empire lost territory, Serbia grew stronger in the Balkan Wars of 1912 and 1913. It wanted to unite South Slavs, including many living under Austro-Hungarian rule.
+**2. Militarism and imperialism**
 
-So after Gavrilo Princip's assassination of the archduke in Sarajevo, Austria-Hungary saw a chance to crush Serbia. With German backing, it sent an ultimatum, a list of demands with a deadline. Serbia accepted many but not all.
+Militarism, building up and glorifying armed force, deepened the split. Britain launched HMS Dreadnought, a powerful new battleship, in 1906, and Germany raced to match it.
 
-Mobilization, the process of readying armies for war, then raised the pressure. Germany's Schlieffen Plan assumed a two-front war, so it aimed to defeat France quickly, through Belgium, before Russia was fully ready.
+Imperialism, the drive to control other lands, added friction. In the 1905 and 1911 Moroccan crises, Germany challenged French influence. Britain backed France, drawing them closer.
 
-Historians still debate who was most responsible.
+**3. The Balkan powder keg**
+
+The Balkans were unstable as the Ottoman Empire lost power there. In 1908, Austria-Hungary annexed (formally took over) Bosnia, angering Serbia, which wanted to unite the region's South Slavs. Serbia grew stronger in the 1912–1913 Balkan Wars. Austria-Hungary feared Serbian nationalism could break up its multinational empire. Russia supported Serbia.
+
+**4. The July Crisis**
+
+On 28 June 1914, Bosnian Serb Gavrilo Princip assassinated Archduke Franz Ferdinand in Sarajevo. Germany gave Austria-Hungary a "blank cheque" (promise of support). Austria-Hungary sent Serbia a harsh ultimatum (final demands), then declared war on 28 July.
+
+Russia mobilized (readied its army). Germany declared war on Russia and France, and invaded Belgium to attack France. Britain, Belgium's neutrality guarantor, declared war on 4 August.
+
+**5. Who was responsible?**
+
+Historians still disagree. Fritz Fischer argued in 1961 that German leaders deliberately pursued war to achieve their aims. Christopher Clark (2012) spread attention across states including Russia, France and Serbia, rejecting blame on one country. Long-term pressures made war likelier, but leaders' 1914 decisions also mattered.
+
+Something to solve or do: false
+
+Pages used:
+- The 4 M-A-I-N Causes of World War One | History Hit: https://www.historyhit.com/diplomatic-failures-and-military-preparations-in-week-2-of-the-great-war
+- Causes of World War I, Wikipedia: https://en.wikipedia.org/wiki/Causes_of_WWI
 
 ## Typed: the causes of World War I, level 3: Early college
 
-**Causes of World War I** (292 words)
+**Causes of World War I** (385 words)
 
-World War I resulted from a local Balkan crisis in July 1914 escalating through a European state system already primed for general conflict.
+**1. Structure and trigger**
 
-Historians often separate structural causes from contingent decisions. Structurally, the balance of power had hardened. Bismarck had kept France isolated, but after his dismissal in 1890 Germany let its Reinsurance Treaty with Russia lapse, and France and Russia allied. German leaders increasingly perceived encirclement.
+The causes of World War I are best understood as an interaction between structural conditions, which raised the risk of conflict, and choices made during the July Crisis of 1914, which turned that risk into war.
 
-This produced a security dilemma: steps one state took for defence looked threatening to others, prompting countermeasures. Russia's Great Programme of army expansion, due for completion around 1917, convinced German military chiefs that their relative advantage was closing. That logic favoured preventive war: if conflict seemed inevitable, better now than later.
+Structural causes help explain why a crisis could be dangerous. They cannot, by themselves, explain why this particular crisis escalated when it did.
 
-Alliances then acted as a transmission mechanism, though not an automatic one. The Triple Alliance was formally defensive, and Italy stayed neutral in 1914. The Entente with Britain involved no binding promise to fight.
+**2. The security dilemma**
 
-Consider the sequence. Germany gave Austria-Hungary a "blank cheque" of support in early July. Austria-Hungary declared war on Serbia on 28 July. Russia ordered general mobilization on 30 July to back Serbia. Germany declared war on Russia on 1 August and on France on 3 August. Its invasion of neutral Belgium, guaranteed by the 1839 Treaty of London, brought Britain in on 4 August.
+One key mechanism is the security dilemma: steps one state takes to protect itself make others feel less safe, so they respond in kind.
 
-A common misunderstanding is that the assassination, or the alliances, made war inevitable. Earlier crises, over Morocco in 1905 and 1911 and Bosnia in 1908, ended without a general war. In 1914, leaders chose to accept much greater risks.
+The Dual Alliance of 1879 bound Germany to Austria-Hungary, while the Franco-Russian Alliance of 1894 confronted Germany with possible war on two fronts. Later British understandings with France and Russia, though defensive in intent to their makers, fed German fears of encirclement.
 
-Responsibility remains disputed. Fritz Fischer argued in the 1960s that German leaders deliberately pursued expansion through war. Others, such as Christopher Clark, stress that decisions in several capitals interacted, with each government seeing itself as reacting defensively.
+**3. Closing windows of opportunity**
+
+Fear about the future mattered too. German and Austro-Hungarian leaders believed Russia was growing so strong that it would soon be too formidable to fight.
+
+This encouraged the logic of preventive war: if conflict seems inevitable and your relative position is worsening, fighting now looks safer than waiting. Caution could therefore appear riskier than action, especially to military planners.
+
+**4. Escalation in July**
+
+Austria-Hungary designed its demands on Serbia to be rejected. Serbia accepted most, but refused to let Austro-Hungarian police operate on its soil.
+
+Russia's general mobilisation on 30 July then raised the stakes. Germany's war plan required defeating France quickly, through Belgium, before turning east. A confrontation with Russia therefore became an immediate attack westward, leaving diplomacy very little time.
+
+**5. Alliances were not automatic**
+
+A common misunderstanding is that treaties toppled states into war like dominoes. Governments still made choices. Italy, despite its alliance with Germany and Austria-Hungary, initially stayed neutral.
+
+The Triple Entente was not a mutual defence pact, and Britain's cabinet was deeply divided. Germany's invasion of Belgium helped settle the issue, alongside strategic concern for France and fear of British isolation.
+
+**6. Shifting verdicts on responsibility**
+
+Interpretations have changed sharply. The 1919 peace settlement held Germany and its allies responsible. Many interwar writers instead argued that the powers had slid into a war nobody fully intended.
+
+From the 1960s, evidence for deliberate German risk-taking revived the case for German responsibility. Later work has re-examined Vienna, St Petersburg, Paris and London. The relative weight of each remains disputed.
+
+Something to solve or do: false
+
+Pages used:
+- the debate on the origins the first world war: https://www.open.edu/openlearn/history-the-arts/history/world-history/the-debate-on-the-origins-the-first-world-war
+- July Crisis, Wikipedia: https://en.wikipedia.org/wiki/July_Crisis
+- Causes of World War I, Wikipedia: https://en.wikipedia.org/wiki/Causes_of_World_War_I
 
 ## Typed: the causes of World War I, level 4: Late college
 
-**Causes of World War I** (368 words)
+**Causes of World War I** (454 words)
 
-The leading accounts explain the First World War as the product of strategic choices made under systemic pressure in July 1914, and they differ mainly over how much weight falls on the system, on domestic politics and on particular actors' intentions.
+**1. The problem of explanation**
 
-Systemic explanations draw on international relations theory. Offensive-defensive theory, associated with Stephen Van Evera and Jack Snyder, argues that a "cult of the offensive" made first moves seem decisive and delay dangerous, compressing diplomacy during mobilisation. The difficulty is that offensive doctrine may reflect political aims and military organisational interests as much as shared perception. Dale Copeland's dynamic differentials theory instead locates the driver in Germany's fear of long-term decline relative to Russia, predicting that the dominant but waning military power is the likeliest initiator. This explains German risk acceptance better than Austro-Hungarian motives, which centred on the South Slav challenge to a multinational monarchy's cohesion.
+Explaining the outbreak of war in 1914 means linking a permissive international system to the decisions that turned a Balkan assassination into general war.
 
-Domestic accounts invoke the primacy of internal politics. Eckart Kehr's approach, developed by Hans-Ulrich Wehler, treats assertive foreign policy as social imperialism: elites deflecting pressure for reform, including from a growing Social Democratic Party. Critics note weak evidence that this motive governed the July decisions, and some leaders feared that war would bring revolution. Marxist readings following Lenin stress inter-imperialist rivalry, yet Anglo-German commercial ties were dense, and several colonial disputes had been negotiated down by 1914.
+The explanandum matters: an Austro-Serbian war, a continental war and a world war involving Britain are distinct outcomes. A cause sufficient for the first need not explain the others, and accounts diverge according to which escalation they treat as decisive.
 
-Intentionalist accounts descend from Fischer. His strongest evidence includes Bethmann Hollweg's September Programme of war aims, but since it postdates the outbreak, inferring prewar design from it is contested. Many historians, including Annika Mombauer, still assign Berlin and Vienna principal responsibility without accepting a long-laid plan. Sean McMeekin shifts more weight onto Russia, while Margaret MacMillan emphasises that leaders retained alternatives.
+**2. The Balkan trigger**
 
-The methodological crux is counterfactual. If structure made some great-power war highly probable, the Sarajevo assassination was merely a trigger. Richard Ned Lebow counters that it was a distinct causal conjunction: Franz Ferdinand opposed war with Serbia, so his death both supplied a motive and removed a restraint. Since we observe only one July, neither claim can be tested directly. Comparison with earlier crises helps, but the cases are not independent, because each outcome altered leaders' willingness to back down the next time.
+The Balkan Wars of 1912 to 1913 enlarged Serbia and sharpened Vienna's fear of South Slav irredentism. Franz Ferdinand's assassination on 28 June supplied both justification and urgency for coercion.
+
+Germany's "blank cheque" of early July promised backing despite the risk of Russian intervention. Samuel Williamson and Holger Herwig stress that Austro-Hungarian leaders were active agents seeking war with Serbia, rather than merely Berlin's clients.
+
+**3. Strategy and inadvertence**
+
+Stephen Van Evera identifies a "cult of the offensive": belief that attack held the advantage magnified incentives to mobilise early, conceal intentions and strike first. Jack Snyder traces offensive doctrines partly to military organisational interests and biases. A. J. P. Taylor's related "war by timetable" thesis emphasises rigid mobilisation schedules.
+
+Sceptics, including Scott Sagan and Marc Trachtenberg, question how far military doctrine or mechanics overrode political control.
+
+**4. The case for German agency**
+
+Fritz Fischer's 1961 thesis argued that German elites pursued hegemonic expansion through a war of aggression. His evidence included the December 1912 "war council" and the September Programme of war aims, though the latter postdates the outbreak and so cannot alone establish prior intent.
+
+Gerhard Ritter countered that German policy was essentially defensive. Andreas Hillgruber proposed a "calculated risk": Berlin sought diplomatic gains while accepting that escalation might follow. Dale Copeland's realist account instead holds that fear of long-term decline made German leaders willing to initiate major war.
+
+**5. Distributing responsibility**
+
+Christopher Clark's The Sleepwalkers reconstructs interactive decisions within fragmented governments, giving greater weight to Serbia, Russia and France. He treats the crisis as the product of a shared political culture and resists a guilt-centred inquiry. Sean McMeekin goes further in emphasising Russian ambitions, especially regarding the Turkish Straits.
+
+Annika Mombauer criticises Clark's relativisation of responsibility. The disagreement concerns both evidence and method: comparable behaviour across capitals does not establish equal causal weight.
+
+**6. Weighing the accounts**
+
+A defensible synthesis treats alliances, militarism and imperial rivalry as conditions whose effects must be traced through particular decisions. Domestic, economic and systemic explanations identify pressures, but each must show why earlier crises were contained while this one was not.
+
+Most historians assign Germany and Austria-Hungary a large share of responsibility, without agreeing on its extent or on intention. Counterfactual tests help: would war have followed without German backing, Russian mobilisation or the assassination? The answers remain contestable.
+
+Something to solve or do: false
+
+Pages used:
+- www.open.edu: https://www.open.edu/openlearn/mod/oucontent/view.php?id=142569&section=7
+- Historiography of the causes of World War I, Wikipedia: https://en.wikipedia.org/wiki/Historiography_of_the_causes_of_World_War_I
 
 ## Typed: the causes of World War I, level 5: Professional
 
-**Causes of World War I** (493 words)
-
-The current research problem is less to rank long-run causes than to explain why July 1914 escalated when the Moroccan, Bosnian and Balkan War crises had not, and the answer turns on how to reconstruct decision-making in five or six poorly integrated executives.
-
-In bargaining-model terms, the strongest candidate is a commitment problem. Russia's Great Programme, due to mature around 1917, together with French three-year service, gave the German General Staff a closing window. David Stevenson and David Herrmann show how land armaments after 1911 eroded the restraint visible in earlier crises, while the naval race had largely been decided in Britain's favour. Private information and misperception matter too, especially German and Austrian estimates of Russian resolve and British neutrality. These mechanisms are complements, and the record rarely lets us apportion variance among them.
-
-Preventive reasoning is well documented in Moltke and in Bethmann's circle, but its operational weight is disputed. John Röhl reads the December 1912 "war council" as a decision point; most others see an episode with little demonstrable follow-through. Kurt Riezler's diary, central to the "calculated risk" reading, carries known source-critical problems in its July 1914 entries. A strategy accepting local war, risking continental war and hoping for British abstention is observationally close to one seeking continental war under favourable conditions.
-
-Christopher Clark's The Sleepwalkers (2012) redirected attention to the Balkan inception scenario, Franco-Russian alignment on it, and the fluidity of power within cabinets. Critics argue that it underweights Vienna's and Berlin's initiative: the 5 to 6 July assurances, an ultimatum drafted for rejection, and the declaration of war on 28 July despite Serbia's largely conciliatory reply. Stefan Schmidt assigns France a more active role than Keiger's earlier defensive interpretation, and T. G. Otte stresses individual failures of statecraft over structural compulsion.
-
-On mobilisation, Marc Trachtenberg challenged the loss-of-control thesis, arguing that statesmen understood broadly what their orders implied. Russia's pre-mobilisation measures from 26 July and general mobilisation on the 30th remain pivotal, though Vienna had already opened hostilities. Germany was the outlier in coupling mobilisation tightly to offensive action, above all the Liège coup de main, having dropped its eastern deployment plan in 1913. Terence Zuber's denial that there was a Schlieffen Plan prompted useful archival work, but his wider thesis has not carried the field.
-
-British entry is analytically separable. Scholars still argue whether earlier commitment by Grey would have deterred Berlin or merely emboldened Paris and St Petersburg, and how far Belgium decided the matter as against balance-of-power concerns and Liberal party survival.
-
-Interdependence arguments have also been refined: Gartzke and Lupu contend that 1914 is a weaker disconfirmation of commercial peace than usually supposed, since the war ignited where integration was comparatively thin and then spread through alliance ties.
-
-Methodologically, the safest designs specify which decision, by which actor, a proposed cause should have changed, then test that against dated documents. Memoirs and the interwar official collections require particular caution, given selective editing and deliberate omission.
+FAILED: Other("")

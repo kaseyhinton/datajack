@@ -3,13 +3,16 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #18
+**Next:** Story #20
 
 ## Could not check
 
 - **Story #2, a reached usage limit.** It cannot be triggered on purpose without using up the
   plan. It is covered by a test with a made-up reply in the same form as the real events.
 
+- **A rare failed answer.** In one of about 40 live explanations Claude Code reported a failure
+  without giving a reason. Ten more tries could not repeat it. The learner sees "Try again", and
+  the app now keeps the reason if it happens again.
 - **Story #13, unofficial copies.** The list of blocked sites cannot be complete, because such
   sites move often. For any other site the app relies on Claude following its instructions.
 
@@ -150,3 +153,43 @@ Trial: [trials/books.md](trials/books.md)
 - [x] Says the text is sent to Claude before the file is used (live, test)
 - [x] The summary has the same layout as other books (live: the EPUB of Alice)
 - [x] A bad file gives the reason and another can be chosen (live, test)
+
+### Story #18: Check the research behind the three teaching methods
+
+Written up in [teaching-methods.md](teaching-methods.md).
+
+- [x] Each method has at least one published study or review
+- [x] Each has a short rule
+- [x] Each has an example
+- [x] Weak support is raised first: none of the three is weak, and each one's limits are listed.
+  Two older papers (Mayer and Chandler 2001, Sweller and Cooper 1985) were not read in full
+
+### Story #19: Break each explanation into small steps
+
+Trial: [trials/ten-topics.md](trials/ten-topics.md) and [trials/practice.md](trials/practice.md)
+
+- [x] An explanation is a short series of steps, 3 to 6 (live)
+- [x] Each step covers one main idea (live, by reading the trials)
+- [x] Each step builds only on the ones before (live, by reading the trials)
+- [x] Follows the agreed methods: the rule in teaching-methods.md
+- [x] Matches the level: 3 or 4 steps at level 1, up to 6 at level 5 (live)
+
+### Story #21: Write quick questions and check the answers
+
+Trial: [trials/practice.md](trials/practice.md)
+
+- [x] Three to five questions for each topic (live, test)
+- [x] Every question can be answered from the explanation (live, by reading five topics)
+- [x] The learner's own words are accepted (live: here and in Story #22)
+- [x] Says what was right, what was missed and why (live, test)
+- [x] Matches the level (live, by reading levels 1 to 4)
+
+### Story #23: Write a worked example for a topic
+
+Trial: [trials/practice.md](trials/practice.md)
+
+- [x] A topic with something to solve gets one example (live: four topics)
+- [x] Each step says what was done and why (live, test)
+- [x] Comes with a similar problem and its answer (live, test)
+- [x] Matches the level (live, levels 1 to 4)
+- [x] A topic that does not suit one says so (live: the French Revolution, test)

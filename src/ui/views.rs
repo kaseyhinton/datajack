@@ -188,7 +188,7 @@ fn explanation(app: &App, doc: &mut Doc, e: &Explanation) {
         doc.note(meaning);
     }
     doc.blank();
-    doc.text(&e.text);
+    doc.text(&e.text());
     doc.blank();
     sources(app, doc, &e.research);
 }
