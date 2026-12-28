@@ -1,0 +1,19 @@
+[package]
+name = "datajack"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "A terminal app that teaches any topic at the depth you choose, using Claude on your own computer."
+publish = false
+
+[dependencies]
+dirs = "7"
+serde_json = "1"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# A stand-in for Claude Code, so the tests never use the network or anyone's plan.
+[[example]]
+name = "fake-claude"
+path = "tests/support/fake_claude.rs"

@@ -1,0 +1,2260 @@
+{
+  "name": "learning-center",
+  "stage": "build",
+  "graph": {
+    "nodes": {
+      "CON-1": {
+        "id": "CON-1",
+        "kind": "constraint",
+        "title": "Must work closely with Claude on the user's own computer",
+        "body": "The request asks for heavy use of a \"local Claude integration\". Claude is the AI assistant that would research and write the explanations.",
+        "status": "open",
+        "provenance": "ai"
+      },
+      "DEC-1": {
+        "id": "DEC-1",
+        "kind": "decision",
+        "title": "Build a terminal app",
+        "body": "The app will be text-only and run in a terminal, the window where you type commands. It is for one person who is happy to work that way, so a normal window app is not needed.",
+        "status": "settled",
+        "provenance": "ai"
+      },
+      "DEC-2": {
+        "id": "DEC-2",
+        "kind": "decision",
+        "title": "Call the app DataJack",
+        "body": "In cyber stories, a data jack is a socket that plugs information straight into your head. The name fits an app that helps you learn anything.",
+        "status": "settled",
+        "provenance": "ai"
+      },
+      "DEC-3": {
+        "id": "DEC-3",
+        "kind": "decision",
+        "title": "Teach with small steps, quick questions and worked examples",
+        "body": "These three methods go in the first version. A worked example is a problem solved step by step, before the learner tries a similar one.",
+        "status": "settled",
+        "provenance": "ai"
+      },
+      "ENT-1": {
+        "id": "ENT-1",
+        "kind": "entity",
+        "title": "Claude status",
+        "body": "Tells the app whether Claude is ready to use. It is checked again each time, not saved.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "whether Claude is installed",
+          "whether the learner is signed in",
+          "the reason for the last problem"
+        ]
+      },
+      "ENT-2": {
+        "id": "ENT-2",
+        "kind": "entity",
+        "title": "Level",
+        "body": "One of the five steps from plain words to professional.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "number from 1 to 5",
+          "name",
+          "one line on who it is for"
+        ]
+      },
+      "ENT-3": {
+        "id": "ENT-3",
+        "kind": "entity",
+        "title": "Learner's chosen level",
+        "body": "Saved on the learner's own computer, so they only set it once.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "the level the learner chose"
+        ],
+        "links": [
+          {
+            "to": "ENT-2",
+            "phrase": "is one"
+          }
+        ]
+      },
+      "ENT-4": {
+        "id": "ENT-4",
+        "kind": "entity",
+        "title": "Web page used",
+        "body": "A page that was opened during research, so the learner can check the facts.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "page name",
+          "web address"
+        ]
+      },
+      "ENT-5": {
+        "id": "ENT-5",
+        "kind": "entity",
+        "title": "Quick question",
+        "body": "Kept only while the learner is on the topic.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "the question",
+          "the learner's answer",
+          "what was right",
+          "what was missed and why"
+        ]
+      },
+      "ENT-6": {
+        "id": "ENT-6",
+        "kind": "entity",
+        "title": "Explanation",
+        "body": "What the learner reads about a topic. No story saves it for later.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "topic",
+          "the explanation",
+          "the small steps it is split into",
+          "whether it was researched on the web"
+        ],
+        "links": [
+          {
+            "to": "ENT-2",
+            "phrase": "is written at one"
+          },
+          {
+            "to": "ENT-4",
+            "phrase": "lists many"
+          },
+          {
+            "to": "ENT-5",
+            "phrase": "has three to five"
+          }
+        ]
+      },
+      "ENT-7": {
+        "id": "ENT-7",
+        "kind": "entity",
+        "title": "Book",
+        "body": "The book the learner asked for, from their own file, a free online library or the web.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "title",
+          "author",
+          "full text, when there is one",
+          "where the text came from"
+        ],
+        "links": [
+          {
+            "to": "ENT-4",
+            "phrase": "may be described by many"
+          }
+        ]
+      },
+      "ENT-8": {
+        "id": "ENT-8",
+        "kind": "entity",
+        "title": "Book summary",
+        "body": "The short version of a book that the learner reads. No story saves it for later.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "short overview",
+          "main ideas",
+          "whether it came from the full text or web pages"
+        ],
+        "links": [
+          {
+            "to": "ENT-7",
+            "phrase": "sums up one"
+          },
+          {
+            "to": "ENT-4",
+            "phrase": "may draw on many"
+          }
+        ]
+      },
+      "ENT-9": {
+        "id": "ENT-9",
+        "kind": "entity",
+        "title": "Worked example",
+        "body": "Kept only while the learner is on the topic.",
+        "status": "open",
+        "provenance": "ai",
+        "holds": [
+          "the problem",
+          "the solved steps, each with a reason",
+          "a similar problem to try",
+          "the answer to the similar problem"
+        ],
+        "links": [
+          {
+            "to": "ENT-6",
+            "phrase": "belongs to one"
+          }
+        ]
+      },
+      "FLOW-1": {
+        "id": "FLOW-1",
+        "kind": "flow",
+        "title": "From a topic to a plain explanation",
+        "status": "open",
+        "provenance": "ai",
+        "steps": [
+          {
+            "lane": "app",
+            "text": "Checks that Claude is installed and signed in.",
+            "data": [
+              "ENT-1"
+            ]
+          },
+          {
+            "lane": "person",
+            "text": "Types a topic or a question."
+          },
+          {
+            "lane": "app",
+            "text": "Sends the topic to Claude."
+          },
+          {
+            "lane": "Claude",
+            "text": "Writes a short explanation in plain words.",
+            "data": [
+              "ENT-6"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Shows the explanation under the topic name.",
+            "data": [
+              "ENT-6"
+            ]
+          }
+        ]
+      },
+      "FLOW-2": {
+        "id": "FLOW-2",
+        "kind": "flow",
+        "title": "Setting a level and going deeper",
+        "status": "open",
+        "provenance": "ai",
+        "steps": [
+          {
+            "lane": "person",
+            "text": "Picks a level.",
+            "data": [
+              "ENT-2"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Saves the choice on the learner's computer.",
+            "data": [
+              "ENT-3"
+            ]
+          },
+          {
+            "lane": "person",
+            "text": "Enters a topic."
+          },
+          {
+            "lane": "app",
+            "text": "Asks Claude to explain it at the saved level.",
+            "data": [
+              "ENT-3"
+            ]
+          },
+          {
+            "lane": "Claude",
+            "text": "Writes the explanation at that level.",
+            "data": [
+              "ENT-2",
+              "ENT-6"
+            ]
+          },
+          {
+            "lane": "person",
+            "text": "Chooses \"Go deeper\"."
+          },
+          {
+            "lane": "Claude",
+            "text": "Explains the same topic one level up.",
+            "data": [
+              "ENT-2",
+              "ENT-6"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Shows the deeper version and leaves the saved level as it was.",
+            "data": [
+              "ENT-6"
+            ]
+          }
+        ]
+      },
+      "FLOW-3": {
+        "id": "FLOW-3",
+        "kind": "flow",
+        "title": "Researching a topic on the web",
+        "status": "open",
+        "provenance": "ai",
+        "steps": [
+          {
+            "lane": "person",
+            "text": "Asks about something."
+          },
+          {
+            "lane": "app",
+            "text": "Asks Claude to research it and says a web search is under way."
+          },
+          {
+            "lane": "Claude",
+            "text": "Searches the web and opens useful pages.",
+            "data": [
+              "ENT-4"
+            ]
+          },
+          {
+            "lane": "Claude",
+            "text": "Writes the explanation and says where pages disagree.",
+            "data": [
+              "ENT-6",
+              "ENT-4"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Shows the explanation with the pages used, or says it was not researched.",
+            "data": [
+              "ENT-6",
+              "ENT-4"
+            ]
+          },
+          {
+            "lane": "person",
+            "text": "Opens a page to check a fact.",
+            "data": [
+              "ENT-4"
+            ]
+          }
+        ]
+      },
+      "FLOW-4": {
+        "id": "FLOW-4",
+        "kind": "flow",
+        "title": "From a book to a short summary",
+        "status": "open",
+        "provenance": "ai",
+        "steps": [
+          {
+            "lane": "person",
+            "text": "Names a book or adds their own file.",
+            "data": [
+              "ENT-7"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Reads the text of the learner's file, if they added one.",
+            "data": [
+              "ENT-7"
+            ]
+          },
+          {
+            "lane": "Project Gutenberg",
+            "text": "If there is no file, this free online library looks for matching books.",
+            "data": [
+              "ENT-7"
+            ]
+          },
+          {
+            "lane": "person",
+            "text": "Picks the right book if several match.",
+            "data": [
+              "ENT-7"
+            ]
+          },
+          {
+            "lane": "Project Gutenberg",
+            "text": "Sends the full text of the book.",
+            "data": [
+              "ENT-7"
+            ]
+          },
+          {
+            "lane": "Claude",
+            "text": "If there is no full text, gathers free information from the web.",
+            "data": [
+              "ENT-7",
+              "ENT-4"
+            ]
+          },
+          {
+            "lane": "Claude",
+            "text": "Writes a short overview and the main ideas.",
+            "data": [
+              "ENT-7",
+              "ENT-4",
+              "ENT-8"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Shows the summary and says what it was made from.",
+            "data": [
+              "ENT-8"
+            ]
+          }
+        ]
+      },
+      "FLOW-5": {
+        "id": "FLOW-5",
+        "kind": "flow",
+        "title": "Learning with small steps, a worked example and quick questions",
+        "status": "open",
+        "provenance": "ai",
+        "steps": [
+          {
+            "lane": "Claude",
+            "text": "Splits the explanation into small steps that suit the learner's level.",
+            "data": [
+              "ENT-6",
+              "ENT-2"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Shows one step at a time.",
+            "data": [
+              "ENT-6"
+            ]
+          },
+          {
+            "lane": "Claude",
+            "text": "Writes a worked example and a similar problem, if the topic suits one.",
+            "data": [
+              "ENT-6",
+              "ENT-9"
+            ]
+          },
+          {
+            "lane": "person",
+            "text": "Follows the solved steps, then tries the similar problem.",
+            "data": [
+              "ENT-9"
+            ]
+          },
+          {
+            "lane": "Claude",
+            "text": "Writes three to five questions about what was read.",
+            "data": [
+              "ENT-6",
+              "ENT-5"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Hides the explanation and shows a question.",
+            "data": [
+              "ENT-5"
+            ]
+          },
+          {
+            "lane": "person",
+            "text": "Answers in their own words.",
+            "data": [
+              "ENT-5"
+            ]
+          },
+          {
+            "lane": "Claude",
+            "text": "Checks the meaning of the answer against the explanation.",
+            "data": [
+              "ENT-5",
+              "ENT-6"
+            ]
+          },
+          {
+            "lane": "app",
+            "text": "Shows what was right, what was missed and what to read again.",
+            "data": [
+              "ENT-5"
+            ]
+          }
+        ]
+      },
+      "GOAL-1": {
+        "id": "GOAL-1",
+        "kind": "goal",
+        "title": "Learn any topic, at the depth I choose",
+        "body": "DataJack is a personal research assistant for one person, the owner of this plan. It explains any topic in short, plain words first, then goes deeper when asked.",
+        "status": "open",
+        "provenance": "ai"
+      },
+      "Q-1": {
+        "id": "Q-1",
+        "kind": "question",
+        "title": "Should this be a desktop app, a website or a phone app?",
+        "body": "This shapes every screen. Best guess: a desktop app, because it needs to work with Claude on the user's own computer.",
+        "status": "settled",
+        "provenance": "ai",
+        "ask_who": "The person who wrote the request",
+        "answer": "Desktop. Either a gpui rust desktop application or a ratatui rust terminal application if we feel like the terminal is sufficient for our needs or not."
+      },
+      "Q-2": {
+        "id": "Q-2",
+        "kind": "question",
+        "title": "Will each learner already have Claude set up on their computer?",
+        "body": "If not, the app needs another way to reach Claude, and someone has to pay for its use. Best guess: yes, each learner installs Claude and signs in with their own account.",
+        "status": "settled",
+        "provenance": "ai",
+        "ask_who": "The person who wrote the request",
+        "answer": "Yes claude code will need to be installed and signed in to work"
+      },
+      "Q-3": {
+        "id": "Q-3",
+        "kind": "question",
+        "title": "Where should the content for book summaries come from?",
+        "body": "Many books are protected by copyright, so the full text may not be free to use. Best guess: use what is publicly available on the web, and let learners add a book file they own.",
+        "status": "settled",
+        "provenance": "ai",
+        "ask_who": "The person who wrote the request",
+        "answer": "Yes free information on the web. User can add their own but if the book is in public domain our project should query project gutenberg to get the text."
+      },
+      "REQ-1": {
+        "id": "REQ-1",
+        "kind": "requirement",
+        "title": "Learn about any topic, starting in plain words",
+        "body": "A learner can enter any topic and get a short explanation in plain English. This is level 1.",
+        "status": "open",
+        "provenance": "ai",
+        "icon": "graduation-cap"
+      },
+      "REQ-2": {
+        "id": "REQ-2",
+        "kind": "requirement",
+        "title": "Choose how deep to go",
+        "body": "A learner can go deeper when they want to know more, or set the level they want to be taught at. Each level adds more detail and more advanced words.",
+        "status": "open",
+        "provenance": "ai",
+        "icon": "layers"
+      },
+      "REQ-3": {
+        "id": "REQ-3",
+        "kind": "requirement",
+        "title": "Get answers researched on the web",
+        "body": "A learner can ask about something and the app searches the web for information to use in its explanation.",
+        "status": "open",
+        "provenance": "ai",
+        "icon": "search"
+      },
+      "REQ-4": {
+        "id": "REQ-4",
+        "kind": "requirement",
+        "title": "Get a short summary of a book",
+        "body": "A learner can name a book and get its main ideas in a short, easy-to-read form.",
+        "status": "open",
+        "provenance": "ai",
+        "icon": "book-open"
+      },
+      "REQ-5": {
+        "id": "REQ-5",
+        "kind": "requirement",
+        "title": "Learn in ways that science shows work",
+        "body": "A learner gets information broken down using teaching methods backed by research, such as small steps and quick questions to check what they remember.",
+        "status": "open",
+        "provenance": "ai",
+        "icon": "brain"
+      },
+      "REQ-6": {
+        "id": "REQ-6",
+        "kind": "requirement",
+        "title": "Enjoy an app that looks and feels alive",
+        "body": "The app has a bold hacker and brain archive look, with movement on every screen. It should make the learner want to come back.",
+        "status": "open",
+        "provenance": "ai",
+        "icon": "sparkles"
+      },
+      "SCR-1": {
+        "id": "SCR-1",
+        "kind": "screen",
+        "title": "Set up Claude",
+        "body": "Shown when the app opens and Claude is not ready. The learner sees only the steps they need.",
+        "status": "open",
+        "provenance": "ai",
+        "layout": [
+          {
+            "kind": "column",
+            "children": [
+              {
+                "kind": "heading",
+                "label": "Let's get Claude ready"
+              },
+              {
+                "kind": "text",
+                "label": "This app needs Claude on your computer to research and write."
+              },
+              {
+                "kind": "card",
+                "label": "If Claude is not installed",
+                "children": [
+                  {
+                    "kind": "list",
+                    "label": "Steps to install Claude"
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "label": "If Claude is not signed in",
+                "children": [
+                  {
+                    "kind": "list",
+                    "label": "Steps to sign in to Claude"
+                  }
+                ]
+              },
+              {
+                "kind": "button",
+                "label": "Check again",
+                "opens": "SCR-2"
+              }
+            ],
+            "stories": [
+              "STORY-5"
+            ]
+          }
+        ]
+      },
+      "SCR-2": {
+        "id": "SCR-2",
+        "kind": "screen",
+        "title": "Learn a topic",
+        "body": "The main screen. The learner enters a topic, reads about it and goes deeper if they want to.",
+        "status": "open",
+        "provenance": "ai",
+        "layout": [
+          {
+            "kind": "nav",
+            "label": "Main menu",
+            "children": [
+              {
+                "kind": "button",
+                "label": "Learn",
+                "opens": "SCR-2"
+              },
+              {
+                "kind": "button",
+                "label": "Books",
+                "opens": "SCR-5"
+              },
+              {
+                "kind": "button",
+                "label": "My level",
+                "opens": "SCR-3"
+              },
+              {
+                "kind": "button",
+                "label": "Animation: full, less or off",
+                "stories": [
+                  "STORY-27"
+                ]
+              }
+            ],
+            "stories": [
+              "STORY-4",
+              "STORY-25"
+            ]
+          },
+          {
+            "kind": "row",
+            "children": [
+              {
+                "kind": "input",
+                "label": "What do you want to learn about?"
+              },
+              {
+                "kind": "button",
+                "label": "Explain it"
+              }
+            ],
+            "stories": [
+              "STORY-4"
+            ]
+          },
+          {
+            "kind": "card",
+            "label": "While the learner waits",
+            "children": [
+              {
+                "kind": "image",
+                "label": "Moving picture: brain cells lighting up",
+                "stories": [
+                  "STORY-27"
+                ]
+              },
+              {
+                "kind": "text",
+                "label": "Searching the web...",
+                "stories": [
+                  "STORY-11"
+                ]
+              },
+              {
+                "kind": "button",
+                "label": "Stop"
+              }
+            ],
+            "stories": [
+              "STORY-4"
+            ]
+          },
+          {
+            "kind": "card",
+            "label": "If something goes wrong",
+            "children": [
+              {
+                "kind": "text",
+                "label": "What happened and what to do next"
+              }
+            ],
+            "stories": [
+              "STORY-4"
+            ]
+          },
+          {
+            "kind": "card",
+            "label": "Explanation",
+            "children": [
+              {
+                "kind": "heading",
+                "label": "Topic name"
+              },
+              {
+                "kind": "row",
+                "children": [
+                  {
+                    "kind": "text",
+                    "label": "Level 2 of 5"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Simpler version"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Go deeper"
+                  }
+                ],
+                "stories": [
+                  "STORY-7"
+                ]
+              },
+              {
+                "kind": "text",
+                "label": "The explanation, decoding onto the screen",
+                "stories": [
+                  "STORY-4",
+                  "STORY-27"
+                ]
+              },
+              {
+                "kind": "row",
+                "children": [
+                  {
+                    "kind": "button",
+                    "label": "Back"
+                  },
+                  {
+                    "kind": "text",
+                    "label": "Step 2 of 5"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Next"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Show it all at once"
+                  }
+                ],
+                "stories": [
+                  "STORY-20"
+                ]
+              }
+            ],
+            "stories": [
+              "STORY-4"
+            ]
+          },
+          {
+            "kind": "card",
+            "label": "Where this came from",
+            "children": [
+              {
+                "kind": "list",
+                "label": "Pages used (each opens in the web browser)"
+              },
+              {
+                "kind": "text",
+                "label": "Or: this answer was not researched on the web"
+              }
+            ],
+            "stories": [
+              "STORY-11"
+            ]
+          },
+          {
+            "kind": "card",
+            "label": "See it done",
+            "children": [
+              {
+                "kind": "button",
+                "label": "Follow a worked example",
+                "opens": "SCR-8"
+              }
+            ],
+            "stories": [
+              "STORY-24"
+            ]
+          },
+          {
+            "kind": "card",
+            "label": "See what you remember",
+            "children": [
+              {
+                "kind": "row",
+                "children": [
+                  {
+                    "kind": "button",
+                    "label": "Start quick questions",
+                    "opens": "SCR-4"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Skip"
+                  }
+                ]
+              }
+            ],
+            "stories": [
+              "STORY-22"
+            ]
+          }
+        ]
+      },
+      "SCR-3": {
+        "id": "SCR-3",
+        "kind": "screen",
+        "title": "Choose your level",
+        "body": "The learner picks how simple or advanced explanations should be. They can change it at any time.",
+        "status": "open",
+        "provenance": "ai",
+        "layout": [
+          {
+            "kind": "column",
+            "children": [
+              {
+                "kind": "nav",
+                "label": "Main menu",
+                "children": [
+                  {
+                    "kind": "button",
+                    "label": "Learn",
+                    "opens": "SCR-2"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Books",
+                    "opens": "SCR-5"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "My level",
+                    "opens": "SCR-3"
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "label": "How deep do you want to go?"
+              },
+              {
+                "kind": "list",
+                "label": "Levels 1 to 5, each with who it is for"
+              },
+              {
+                "kind": "text",
+                "label": "You start at level 1 unless you choose another."
+              },
+              {
+                "kind": "button",
+                "label": "Use this level",
+                "opens": "SCR-2"
+              }
+            ],
+            "stories": [
+              "STORY-8"
+            ]
+          }
+        ]
+      },
+      "SCR-4": {
+        "id": "SCR-4",
+        "kind": "screen",
+        "title": "Quick questions",
+        "body": "The learner checks what they remember. The explanation stays hidden while they answer.",
+        "status": "open",
+        "provenance": "ai",
+        "layout": [
+          {
+            "kind": "column",
+            "children": [
+              {
+                "kind": "heading",
+                "label": "Quick questions: topic name"
+              },
+              {
+                "kind": "text",
+                "label": "Question 2 of 4"
+              },
+              {
+                "kind": "text",
+                "label": "The question"
+              },
+              {
+                "kind": "input",
+                "label": "Your answer, in your own words"
+              },
+              {
+                "kind": "row",
+                "children": [
+                  {
+                    "kind": "button",
+                    "label": "Check my answer"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Skip the questions",
+                    "opens": "SCR-2"
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "label": "After each answer",
+                "children": [
+                  {
+                    "kind": "text",
+                    "label": "What you got right"
+                  },
+                  {
+                    "kind": "text",
+                    "label": "What you missed, and why"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Next question"
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "label": "At the end",
+                "children": [
+                  {
+                    "kind": "list",
+                    "label": "Ideas to read again"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Back to the explanation",
+                    "opens": "SCR-2"
+                  }
+                ]
+              }
+            ],
+            "stories": [
+              "STORY-22"
+            ]
+          }
+        ]
+      },
+      "SCR-5": {
+        "id": "SCR-5",
+        "kind": "screen",
+        "title": "Book summary",
+        "body": "The learner names a book and reads its main ideas on one screen.",
+        "status": "open",
+        "provenance": "ai",
+        "layout": [
+          {
+            "kind": "column",
+            "children": [
+              {
+                "kind": "nav",
+                "label": "Main menu",
+                "children": [
+                  {
+                    "kind": "button",
+                    "label": "Learn",
+                    "opens": "SCR-2"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Books",
+                    "opens": "SCR-5"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "My level",
+                    "opens": "SCR-3"
+                  }
+                ]
+              },
+              {
+                "kind": "heading",
+                "label": "Get the main ideas of a book"
+              },
+              {
+                "kind": "row",
+                "children": [
+                  {
+                    "kind": "input",
+                    "label": "Book title"
+                  },
+                  {
+                    "kind": "input",
+                    "label": "Author (if you know it)"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Get summary"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Use my own file",
+                    "stories": [
+                      "STORY-17"
+                    ],
+                    "opens": "SCR-6"
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "label": "If several books match",
+                "children": [
+                  {
+                    "kind": "list",
+                    "label": "Pick your book: title and author"
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "label": "Summary",
+                "children": [
+                  {
+                    "kind": "heading",
+                    "label": "Book title and author"
+                  },
+                  {
+                    "kind": "text",
+                    "label": "Made from: the full text, or web pages"
+                  },
+                  {
+                    "kind": "text",
+                    "label": "Short overview"
+                  },
+                  {
+                    "kind": "list",
+                    "label": "Main ideas"
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "label": "If there is too little to go on",
+                "children": [
+                  {
+                    "kind": "text",
+                    "label": "We could not find enough for a fair summary."
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Add your own file",
+                    "opens": "SCR-6"
+                  }
+                ]
+              }
+            ],
+            "stories": [
+              "STORY-16"
+            ]
+          }
+        ]
+      },
+      "SCR-6": {
+        "id": "SCR-6",
+        "kind": "screen",
+        "title": "Add your own book file",
+        "body": "The learner picks a book file from their computer and is told how it will be used.",
+        "status": "open",
+        "provenance": "ai",
+        "layout": [
+          {
+            "kind": "column",
+            "children": [
+              {
+                "kind": "heading",
+                "label": "Add your own book"
+              },
+              {
+                "kind": "input",
+                "label": "Choose a file from your computer"
+              },
+              {
+                "kind": "text",
+                "label": "Files that work: e-book (EPUB), PDF and plain text"
+              },
+              {
+                "kind": "text",
+                "label": "The book's text will be sent to Claude to write the summary."
+              },
+              {
+                "kind": "row",
+                "children": [
+                  {
+                    "kind": "button",
+                    "label": "Summarise this book",
+                    "opens": "SCR-5"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Cancel",
+                    "opens": "SCR-5"
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "label": "If the file cannot be read",
+                "children": [
+                  {
+                    "kind": "text",
+                    "label": "The reason it cannot be read"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Choose another file"
+                  }
+                ]
+              }
+            ],
+            "stories": [
+              "STORY-17"
+            ]
+          }
+        ]
+      },
+      "SCR-7": {
+        "id": "SCR-7",
+        "kind": "screen",
+        "title": "Opening screen",
+        "body": "The first thing the learner sees. The name comes to life while the app checks that Claude is ready.",
+        "status": "open",
+        "provenance": "ai",
+        "layout": [
+          {
+            "kind": "column",
+            "children": [
+              {
+                "kind": "image",
+                "label": "A cable plugs in, then characters form DATAJACK"
+              },
+              {
+                "kind": "text",
+                "label": "Checking that Claude is ready..."
+              },
+              {
+                "kind": "button",
+                "label": "Any key: start learning",
+                "opens": "SCR-2"
+              },
+              {
+                "kind": "button",
+                "label": "If Claude is not ready: see the steps",
+                "opens": "SCR-1"
+              }
+            ],
+            "stories": [
+              "STORY-26",
+              "STORY-25"
+            ]
+          }
+        ]
+      },
+      "SCR-8": {
+        "id": "SCR-8",
+        "kind": "screen",
+        "title": "Worked example",
+        "body": "The learner follows a solved problem one step at a time, then tries a similar one.",
+        "status": "open",
+        "provenance": "ai",
+        "layout": [
+          {
+            "kind": "column",
+            "children": [
+              {
+                "kind": "heading",
+                "label": "Worked example: topic name"
+              },
+              {
+                "kind": "text",
+                "label": "The problem"
+              },
+              {
+                "kind": "card",
+                "label": "Solved steps",
+                "children": [
+                  {
+                    "kind": "text",
+                    "label": "Step 2 of 4: what was done, and why"
+                  },
+                  {
+                    "kind": "row",
+                    "children": [
+                      {
+                        "kind": "button",
+                        "label": "Back"
+                      },
+                      {
+                        "kind": "button",
+                        "label": "Next"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "label": "Now you try",
+                "children": [
+                  {
+                    "kind": "text",
+                    "label": "A similar problem"
+                  },
+                  {
+                    "kind": "input",
+                    "label": "Your answer"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Compare with the correct answer"
+                  },
+                  {
+                    "kind": "button",
+                    "label": "Look back at the steps"
+                  }
+                ]
+              },
+              {
+                "kind": "button",
+                "label": "Back to the explanation",
+                "opens": "SCR-2"
+              }
+            ],
+            "stories": [
+              "STORY-24"
+            ]
+          }
+        ]
+      },
+      "SRC-1": {
+        "id": "SRC-1",
+        "kind": "source",
+        "title": "Request: I want to create a learning center application that can teac",
+        "body": "intake/request-1.md",
+        "status": "open",
+        "provenance": "user"
+      },
+      "STORY-10": {
+        "id": "STORY-10",
+        "kind": "story",
+        "title": "Research a topic on the web before explaining it",
+        "body": "Looking things up keeps answers current and gives the learner something to check them against.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "The app searches the web and uses what it finds in the explanation",
+          "Each explanation comes with the name and web address of every page used",
+          "Every page listed was really opened during the research",
+          "If pages disagree on a main point, the explanation says so",
+          "If nothing useful is found, the app says so and does not invent a source",
+          "If the web cannot be reached, the learner is told the answer was not researched"
+        ],
+        "notes": "Best guess: Claude does the searching through the link to the learner's computer, so no separate search service is needed.",
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "search"
+      },
+      "STORY-11": {
+        "id": "STORY-11",
+        "kind": "story",
+        "title": "Show where each explanation came from",
+        "body": "Students and professionals need to check facts and point to their sources.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "The pages used are listed under the explanation, by name",
+          "Choosing a page opens it in the learner's web browser",
+          "An answer that was not researched on the web is clearly marked",
+          "While research is under way, the screen says the app is searching the web"
+        ],
+        "size": "S",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "link"
+      },
+      "STORY-12": {
+        "id": "STORY-12",
+        "kind": "story",
+        "title": "Get the text of free classic books",
+        "body": "Many older books are free for anyone to use. Working from the full text gives a better summary than working from web pages.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "Given a title, the app looks for the book on Project Gutenberg",
+          "An author's name can be added to narrow the search",
+          "If several books match, all matches are returned with title and author",
+          "If one book is chosen, its full text is fetched",
+          "If there is no match, or the site cannot be reached, the app reports which one happened"
+        ],
+        "notes": "Project Gutenberg is a free online library of books that are out of copyright. The answer to question #3 asks for it. Check its rules for automated access before building. Its books are cleared for use in the United States, and other countries may differ.",
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "book-open"
+      },
+      "STORY-13": {
+        "id": "STORY-13",
+        "kind": "story",
+        "title": "Gather free web information about other books",
+        "body": "Most newer books are under copyright, so the app must work from what is freely available about them.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "For a book not on Project Gutenberg, the app gathers free information from the web",
+          "The name and web address of every page used are kept with the result",
+          "The app does not fetch unofficial full copies of books under copyright",
+          "If too little is found for a fair summary, the app says so"
+        ],
+        "size": "S",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "book-open"
+      },
+      "STORY-14": {
+        "id": "STORY-14",
+        "kind": "story",
+        "title": "Read a book file the learner adds",
+        "body": "A learner may own a book that is not free on the web.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "The app can read the text of EPUB, PDF and plain text files",
+          "The learner's file is never changed",
+          "A locked, damaged or empty file gives a clear reason why it cannot be read",
+          "A PDF made only of scanned pictures is reported as not readable"
+        ],
+        "notes": "The three file types are a guess. EPUB is a common e-book file type. The text is sent to Claude to write the summary, so it does leave the learner's computer.",
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "upload"
+      },
+      "STORY-15": {
+        "id": "STORY-15",
+        "kind": "story",
+        "title": "Write a short summary of a book",
+        "body": "Learners want the main ideas without reading the whole book first.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "The summary gives the book's main ideas as a short list",
+          "It includes a short overview that takes under five minutes to read",
+          "It uses plain words and explains any special ones",
+          "A full-length book is covered from start to end, not just the opening",
+          "The result says whether it came from the full text or from web pages"
+        ],
+        "notes": "Uses the learner's own file first, then Project Gutenberg, then web pages. Long books may need to be summarised in parts and then joined. The five-minute limit is a guess.",
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "book-open"
+      },
+      "STORY-16": {
+        "id": "STORY-16",
+        "kind": "story",
+        "title": "Name a book and read its summary",
+        "body": "This is where a learner asks for a book and reads the result.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "A learner can type a title and, if they wish, an author",
+          "If several books match, the learner picks the right one from a list",
+          "The overview and main ideas appear on one screen",
+          "The screen says whether the summary came from the full text or from web pages",
+          "If no fair summary can be made, the learner is invited to add their own file"
+        ],
+        "size": "M",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "book-open"
+      },
+      "STORY-17": {
+        "id": "STORY-17",
+        "kind": "story",
+        "title": "Add your own book file",
+        "body": "This lets a learner use a book they already own.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "A learner can choose a book file from their computer",
+          "The screen lists the file types that work",
+          "Before the file is used, the learner is told its text will be sent to Claude",
+          "The summary opens on the same screen as any other book",
+          "If the file cannot be read, the learner sees why and can choose another"
+        ],
+        "size": "S",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "upload"
+      },
+      "STORY-18": {
+        "id": "STORY-18",
+        "kind": "story",
+        "title": "Check the research behind the three teaching methods",
+        "body": "Checking the studies first makes sure the app uses each method in the way that was shown to work.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "Each method has at least one published study or review behind it",
+          "Each method has a short rule for how the app should use it",
+          "Each method has an example of how it would look in the app",
+          "Any method with weak support is raised before it is built"
+        ],
+        "notes": "Places to start, not yet checked: Sweller and Mayer (small steps), Roediger and Karpicke 2006 (quick questions), Sweller and Cooper 1985 (worked examples).",
+        "size": "S",
+        "labels": [
+          "research"
+        ],
+        "icon": "brain"
+      },
+      "STORY-19": {
+        "id": "STORY-19",
+        "kind": "story",
+        "title": "Break each explanation into small steps",
+        "body": "People take in new ideas better a little at a time.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "An explanation can be given as a short series of steps",
+          "Each step covers one main idea",
+          "Each step builds only on the steps before it",
+          "The steps follow the teaching methods the team agreed",
+          "The steps match the learner's level"
+        ],
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "brain"
+      },
+      "STORY-2": {
+        "id": "STORY-2",
+        "kind": "story",
+        "title": "Connect the app to Claude on the learner's computer",
+        "body": "Claude does the research and writing, so nothing else works without this link.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "The app can send a request to Claude and get the answer back",
+          "It uses the learner's own Claude sign-in and never asks for a password",
+          "It can tell when Claude is not installed",
+          "It can tell when Claude is not signed in",
+          "A lost connection or a reached usage limit gives a clear reason, not a crash"
+        ],
+        "notes": "Uses Claude Code, the version of Claude that runs on a person's own computer. The answer to question #2 says it must be installed and signed in. No code is linked to this plan yet, so this starts from scratch.",
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "plug"
+      },
+      "STORY-20": {
+        "id": "STORY-20",
+        "kind": "story",
+        "title": "Move through a topic one step at a time",
+        "body": "The learner sets the pace and is not faced with a wall of text.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "One step is shown at a time",
+          "The learner can go forward and back",
+          "The screen shows how many steps there are and which one is open",
+          "The learner can switch to reading the whole explanation at once"
+        ],
+        "size": "S",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "brain"
+      },
+      "STORY-21": {
+        "id": "STORY-21",
+        "kind": "story",
+        "title": "Write quick questions and check the answers",
+        "body": "Recalling an idea from memory helps people keep it. It also shows them what they missed.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "Each topic comes with three to five quick questions",
+          "Every question can be answered from what the learner has just read",
+          "Answers in the learner's own words are accepted if the meaning is right",
+          "Each check says what was right, what was missed and why",
+          "The questions match the learner's level"
+        ],
+        "notes": "The number of questions is a guess.",
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "list-checks"
+      },
+      "STORY-22": {
+        "id": "STORY-22",
+        "kind": "story",
+        "title": "Answer quick questions about a topic",
+        "body": "Learners can find out what they remember before they move on.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "Questions are offered at the end of a topic and can be skipped",
+          "The explanation is hidden while the learner answers",
+          "After each answer, the learner sees what was right and what was missed",
+          "The learner can go back to the explanation after answering",
+          "At the end, the learner sees which ideas to read again"
+        ],
+        "notes": "Best guess: results are not saved once the learner leaves the topic.",
+        "size": "M",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "list-checks"
+      },
+      "STORY-23": {
+        "id": "STORY-23",
+        "kind": "story",
+        "title": "Write a worked example for a topic",
+        "body": "Seeing a problem solved step by step helps a beginner before they try one alone.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "A topic with something to solve or do gets one worked example",
+          "Each step says what was done and why",
+          "It comes with a similar problem to try, and its answer",
+          "The example matches the learner's level",
+          "If a topic does not suit a worked example, the app says so and does not force one"
+        ],
+        "notes": "Best guess: maths, science, coding and how-to topics suit this. Topics such as history often do not.",
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "brain"
+      },
+      "STORY-24": {
+        "id": "STORY-24",
+        "kind": "story",
+        "title": "Follow a worked example, then try a similar one",
+        "body": "The learner first sees how it is done, then has a go while it is fresh.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "The solved steps appear one at a time, at the learner's pace",
+          "After the last step, the learner is given a similar problem to try",
+          "The learner can type an answer and then compare it with the correct one",
+          "The learner can look back at the solved steps at any time",
+          "The choice is not shown when a topic has no worked example"
+        ],
+        "size": "M",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "brain"
+      },
+      "STORY-25": {
+        "id": "STORY-25",
+        "kind": "story",
+        "title": "Design one bold look for every screen",
+        "body": "A strong shared style makes the app feel like stepping into a brain archive, not a plain text tool.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "Colours, borders, headings and symbols follow one written style guide",
+          "Every screen in the plan uses that style",
+          "Each of the five levels has its own colour, so going deeper is easy to see",
+          "Long explanations stay easy to read against the background",
+          "The screens still work in a small window or with few colours"
+        ],
+        "notes": "Best guess: a dark background with glowing cyan, violet and green. Touches the ratatui screens.",
+        "size": "M",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "palette"
+      },
+      "STORY-26": {
+        "id": "STORY-26",
+        "kind": "story",
+        "title": "Show an animated opening screen",
+        "body": "The first few seconds set the mood and show the app's name.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "The DataJack name builds up on screen with an animation",
+          "Checking that Claude is ready is shown as part of the animation",
+          "It lasts three seconds or less when Claude is ready",
+          "Any key skips it"
+        ],
+        "notes": "Best guess: a cable plugs in, then scattered characters come together to form the name. The three-second limit is a guess.",
+        "size": "S",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "sparkles"
+      },
+      "STORY-27": {
+        "id": "STORY-27",
+        "kind": "story",
+        "title": "Animate waiting, reading and moving between screens",
+        "body": "Movement keeps the learner interested, most of all while Claude is working.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "Waiting for Claude shows a moving picture, such as brain cells lighting up",
+          "New text appears with a decoding effect, and any key shows it all at once",
+          "\"Go deeper\" looks like diving down a level, and \"Simpler version\" like rising up",
+          "Changing screens and getting an answer right each have their own animation",
+          "Typing and key presses never lag while something is moving",
+          "Animation can be turned down or off"
+        ],
+        "notes": "tachyonfx, an add-on that brings visual effects to ratatui, is a likely fit. Check that it works with the ratatui version used. Turning animation off helps on slow connections and for anyone bothered by movement.",
+        "size": "L",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "sparkles"
+      },
+      "STORY-3": {
+        "id": "STORY-3",
+        "kind": "story",
+        "title": "Write a short, plain explanation of any topic",
+        "body": "A first answer in everyday words helps a learner get started without feeling lost. This is level 1.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "Any topic or question gets an explanation",
+          "The explanation is 200 words or fewer",
+          "Any special word is explained the first time it is used",
+          "If a topic has several meanings, the answer says which one it covers",
+          "A trial of ten topics from different subjects meets all the points above"
+        ],
+        "notes": "The 200-word limit is a guess. The request only says \"concise plain english\".",
+        "size": "S",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "graduation-cap"
+      },
+      "STORY-4": {
+        "id": "STORY-4",
+        "kind": "story",
+        "title": "Enter a topic and read the explanation",
+        "body": "This is the main screen, where every learner begins.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "A learner can type a topic or a question and send it",
+          "The screen shows that the app is working while the learner waits",
+          "The explanation appears on the same screen, under the topic name",
+          "The learner can stop waiting and enter a different topic",
+          "If something goes wrong, a plain message says what to do next"
+        ],
+        "notes": "Can be built with sample text before the link to Claude is ready. Built in Rust (a programming language) with ratatui, a Rust toolkit for text-only terminal apps. No code is linked to this plan yet, so this starts from scratch.",
+        "size": "M",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "graduation-cap"
+      },
+      "STORY-5": {
+        "id": "STORY-5",
+        "kind": "story",
+        "title": "Help the learner set up Claude when it is not ready",
+        "body": "The app cannot work without Claude. A new learner needs to know what to do, not just see an error.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "If Claude is not installed, the learner sees steps to install it",
+          "If Claude is not signed in, the learner sees steps to sign in",
+          "A \"Check again\" choice looks for Claude without restarting the app",
+          "Once Claude is ready, the learner goes to the main screen"
+        ],
+        "size": "S",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "life-buoy"
+      },
+      "STORY-6": {
+        "id": "STORY-6",
+        "kind": "story",
+        "title": "Write explanations at five levels of depth",
+        "body": "A high school student and a working professional need different detail and different words for the same topic.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "There are five levels, from plain words (1) to professional (5)",
+          "Each level has a one-line description of who it is for",
+          "Each level adds detail that the level below does not have",
+          "Each level uses more advanced words than the level below",
+          "A trial of three topics at all five levels shows a clear step up each time"
+        ],
+        "notes": "Five levels is a guess, as the request does not give a number. Suggested levels: 1 plain words, 2 high school, 3 early college, 4 late college, 5 professional.",
+        "size": "M",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "layers"
+      },
+      "STORY-7": {
+        "id": "STORY-7",
+        "kind": "story",
+        "title": "Go deeper on the topic being read",
+        "body": "A learner who gets curious should be able to keep going without starting again.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "A \"Go deeper\" choice shows the same topic one level up",
+          "The screen always shows the current level",
+          "The learner can go back to the simpler version",
+          "At the top level, \"Go deeper\" is not offered"
+        ],
+        "size": "S",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "layers"
+      },
+      "STORY-8": {
+        "id": "STORY-8",
+        "kind": "story",
+        "title": "Choose the level to be taught at",
+        "body": "Someone who already knows the basics should not have to begin at level 1 every time.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "A learner can see all the levels, each with its one-line description",
+          "The chosen level is used for the next topic they enter",
+          "A learner who has not chosen starts at level 1",
+          "The learner can change the level at any time"
+        ],
+        "size": "S",
+        "labels": [
+          "front-end"
+        ],
+        "icon": "layers"
+      },
+      "STORY-9": {
+        "id": "STORY-9",
+        "kind": "story",
+        "title": "Remember the learner's chosen level",
+        "body": "Learners should only have to set their level once.",
+        "status": "open",
+        "provenance": "ai",
+        "acceptance": [
+          "The chosen level is still set after the app is closed and opened again",
+          "If nothing is saved, or the saved level cannot be read, level 1 is used",
+          "Using \"Go deeper\" on one topic does not change the saved level"
+        ],
+        "notes": "Best guess: the level is saved on the learner's own computer, with one learner per computer and no accounts.",
+        "size": "S",
+        "labels": [
+          "back-end"
+        ],
+        "icon": "layers"
+      }
+    },
+    "edges": [
+      {
+        "from": "REQ-1",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "REQ-2",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "REQ-3",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "REQ-4",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "REQ-5",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "CON-1",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "Q-1",
+        "to": "GOAL-1",
+        "kind": "blocks"
+      },
+      {
+        "from": "Q-2",
+        "to": "REQ-1",
+        "kind": "blocks"
+      },
+      {
+        "from": "Q-3",
+        "to": "REQ-4",
+        "kind": "blocks"
+      },
+      {
+        "from": "STORY-2",
+        "to": "REQ-1",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-3",
+        "to": "REQ-1",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-4",
+        "to": "REQ-1",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-5",
+        "to": "REQ-1",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-3",
+        "to": "STORY-2",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-6",
+        "to": "REQ-2",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-7",
+        "to": "REQ-2",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-8",
+        "to": "REQ-2",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-9",
+        "to": "REQ-2",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-6",
+        "to": "STORY-3",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-7",
+        "to": "STORY-4",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-10",
+        "to": "REQ-3",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-11",
+        "to": "REQ-3",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-10",
+        "to": "STORY-2",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-11",
+        "to": "STORY-4",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-12",
+        "to": "REQ-4",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-13",
+        "to": "REQ-4",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-14",
+        "to": "REQ-4",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-15",
+        "to": "REQ-4",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-16",
+        "to": "REQ-4",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-17",
+        "to": "REQ-4",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-13",
+        "to": "STORY-10",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-15",
+        "to": "STORY-2",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-17",
+        "to": "STORY-16",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-18",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-19",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-20",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-21",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-22",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-19",
+        "to": "STORY-18",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-19",
+        "to": "STORY-3",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-20",
+        "to": "STORY-4",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-21",
+        "to": "STORY-2",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-22",
+        "to": "STORY-4",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-2",
+        "to": "ENT-1",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-3",
+        "to": "ENT-6",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-6",
+        "to": "ENT-2",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-6",
+        "to": "ENT-6",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-9",
+        "to": "ENT-3",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-10",
+        "to": "ENT-4",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-10",
+        "to": "ENT-6",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-12",
+        "to": "ENT-7",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-13",
+        "to": "ENT-7",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-13",
+        "to": "ENT-4",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-14",
+        "to": "ENT-7",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-15",
+        "to": "ENT-7",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-15",
+        "to": "ENT-4",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-15",
+        "to": "ENT-8",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-19",
+        "to": "ENT-6",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-19",
+        "to": "ENT-2",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-21",
+        "to": "ENT-5",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-21",
+        "to": "ENT-6",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-21",
+        "to": "ENT-2",
+        "kind": "uses"
+      },
+      {
+        "from": "FLOW-1",
+        "to": "REQ-1",
+        "kind": "refines"
+      },
+      {
+        "from": "FLOW-2",
+        "to": "REQ-2",
+        "kind": "refines"
+      },
+      {
+        "from": "FLOW-3",
+        "to": "REQ-3",
+        "kind": "refines"
+      },
+      {
+        "from": "FLOW-4",
+        "to": "REQ-4",
+        "kind": "refines"
+      },
+      {
+        "from": "FLOW-5",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "DEC-1",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "DEC-1",
+        "to": "Q-1",
+        "kind": "answers"
+      },
+      {
+        "from": "DEC-2",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "DEC-3",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-23",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-24",
+        "to": "REQ-5",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-23",
+        "to": "STORY-2",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-23",
+        "to": "STORY-18",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-24",
+        "to": "STORY-4",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-23",
+        "to": "ENT-9",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-23",
+        "to": "ENT-6",
+        "kind": "uses"
+      },
+      {
+        "from": "STORY-23",
+        "to": "ENT-2",
+        "kind": "uses"
+      },
+      {
+        "from": "REQ-6",
+        "to": "GOAL-1",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-25",
+        "to": "REQ-6",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-26",
+        "to": "REQ-6",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-27",
+        "to": "REQ-6",
+        "kind": "refines"
+      },
+      {
+        "from": "STORY-26",
+        "to": "STORY-25",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-27",
+        "to": "STORY-25",
+        "kind": "depends_on"
+      },
+      {
+        "from": "STORY-27",
+        "to": "STORY-4",
+        "kind": "depends_on"
+      }
+    ]
+  },
+  "counters": {
+    "goal": 1,
+    "source": 1,
+    "requirement": 6,
+    "constraint": 1,
+    "question": 3,
+    "decision": 3,
+    "entity": 9,
+    "story": 27,
+    "screen": 8,
+    "flow": 5
+  },
+  "proposals": [],
+  "next_proposal": 17,
+  "form_factor": "desktop"
+}
