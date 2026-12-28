@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #8
+**Next:** Story #10
 
 ## Could not check
 
@@ -61,3 +61,16 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 - [x] The screen always shows the current level (live, test: also while scrolling)
 - [x] The learner can go back to the simpler version (live, test: at once, without asking Claude)
 - [x] At the top level, "Go deeper" is not offered (test)
+
+### Story #8: Choose the level to be taught at
+
+- [x] All the levels are shown, each with its one-line description (live, test)
+- [x] The chosen level is used for the next topic (live, test)
+- [x] A learner who has not chosen starts at level 1 (live, test)
+- [x] The level can be changed at any time (test: also while an explanation is being written)
+
+### Story #9: Remember the learner's chosen level
+
+- [x] Still set after the app is closed and opened again (live, test)
+- [x] Level 1 is used if nothing is saved or it cannot be read (test: ten kinds of bad file)
+- [x] "Go deeper" does not change the saved level (live, test)

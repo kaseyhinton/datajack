@@ -6,7 +6,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
 
-use super::app::{App, Goal};
+use super::app::{App, Goal, MENU, Screen};
 use super::views;
 
 /// Lines longer than this are tiring to read.
@@ -88,13 +88,46 @@ fn place(app: &mut App, doc: &super::doc::Doc) {
     app.scroll = app.scroll.min(last);
 }
 
-/// The name on the left, and the level on the right, where scrolling cannot hide it.
+/// The menu on the left, and the level on the right, where scrolling cannot hide it.
 fn header(app: &App, width: usize) -> Line<'static> {
-    let left = Span::styled("DATAJACK", app.theme.heading());
     let level = app.level_in_use();
     let right = Span::styled(format!("Level {}", level.number()), app.theme.level(level));
-    let gap = width.saturating_sub(left.width() + right.width());
-    Line::from(vec![left, Span::raw(" ".repeat(gap)), right])
+    let name = Span::styled("DATAJACK", app.theme.heading());
+    if app.screen == Screen::Setup {
+        return Line::from(name);
+    }
+
+    let menu = |short: bool| -> Vec<Span<'static>> {
+        let mut spans = Vec::new();
+        for (key, long_name, short_name, screen) in MENU {
+            let open = screen == app.screen;
+            let label = if short { short_name } else { long_name };
+            let style = if open {
+                app.theme.heading()
+            } else {
+                app.theme.dim()
+            };
+            spans.push(Span::raw(if short { " " } else { "  " }));
+            spans.push(Span::styled(format!("F{key} "), app.theme.action()));
+            // The open screen is marked with brackets too, for terminals with few colours.
+            let label = if open {
+                format!("[{label}]")
+            } else {
+                format!(" {label} ")
+            };
+            spans.push(Span::styled(label, style));
+        }
+        spans
+    };
+    let size = |spans: &[Span]| spans.iter().map(Span::width).sum::<usize>();
+    let choices = [[vec![name], menu(false)].concat(), menu(false), menu(true)];
+    let room = width.saturating_sub(right.width() + 1);
+    let fits = choices.iter().position(|c| size(c) <= room).unwrap_or(2);
+    let mut spans = choices[fits].clone();
+    let gap = width.saturating_sub(size(&spans) + right.width());
+    spans.push(Span::raw(" ".repeat(gap)));
+    spans.push(right);
+    Line::from(spans)
 }
 
 fn footer(app: &App, width: usize) -> Line<'static> {

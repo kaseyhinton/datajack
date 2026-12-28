@@ -10,7 +10,13 @@ use crate::teach::{Explanation, Level};
 /// Builds the current screen for a given width.
 pub fn build(app: &App, width: usize) -> Doc {
     let mut doc = Doc::new(app.theme, width, app.focus);
+    if let Some(notice) = &app.notice {
+        let warn = doc.theme.warn();
+        doc.styled(notice, warn);
+        doc.blank();
+    }
     match app.screen {
+        Screen::Levels => levels(app, &mut doc),
         Screen::Setup => setup(app, &mut doc),
         Screen::Learn => learn(app, &mut doc),
     }
@@ -39,6 +45,9 @@ pub fn hints(app: &App) -> Vec<(&'static str, &'static str)> {
                 "choose"
             },
         ));
+    }
+    if app.focus.is_item() {
+        hints.push(("Up/Down", "move"));
     }
     hints.extend([("Tab", "next"), ("PgUp/PgDn", "scroll"), ("Ctrl+Q", "quit")]);
     hints
@@ -192,6 +201,26 @@ fn level_bar(doc: &mut Doc, level: Level) {
             doc.theme.level(level),
         ),
     ]);
+}
+
+fn levels(app: &App, doc: &mut Doc) {
+    doc.heading("How deep do you want to go?");
+    doc.blank();
+    doc.note("Each level adds more detail and more advanced words. Your choice is used for the next topic you enter. You can change it at any time.");
+    doc.blank();
+    for level in Level::ALL {
+        let mark = if level == app.settings.level {
+            "  (your level)"
+        } else {
+            ""
+        };
+        doc.item(
+            Act::Pick(level),
+            &format!("{} {}{mark}", level.number(), level.name()),
+            level.who(),
+            doc.theme.level(level),
+        );
+    }
 }
 
 /// Shown while Claude works.

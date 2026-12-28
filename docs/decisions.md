@@ -39,3 +39,8 @@ The plan leaves room in places. These are the choices that matter, and why.
   first one. More depth needs more room, but every level still reads as one sitting.
 - **"Go deeper" sends Claude the version the learner just read**, so the next one adds to it
   instead of repeating it.
+
+## The saved level (Story #9)
+
+- **Settings are one small file**, `settings.json`, in the computer's usual place for app data
+  (`%LOCALAPPDATA%\DataJack` on Windows). `DATAJACK_HOME` moves it.

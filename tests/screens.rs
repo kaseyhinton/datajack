@@ -107,7 +107,7 @@ fn losing_the_sign_in_part_way_keeps_the_topic() {
 fn a_missing_claude_shows_how_to_install_it() {
     let claude = datajack::claude::Claude::with_program("no-such-folder/claude", &[]);
     let mut d = Desk::new(&[]);
-    d.app = datajack::ui::App::new(claude, datajack::ui::Colors::Full);
+    d.app = datajack::ui::App::new(claude, datajack::ui::Colors::Full, common::fresh_store());
     d.app.check_claude();
     d.wait()
         .sees("not installed")
@@ -176,4 +176,75 @@ fn the_level_stays_in_sight_while_scrolling() {
         d.screen();
     }
     d.sees_no("of 5").sees("Level 2");
+}
+
+#[test]
+fn the_chosen_level_is_used_for_the_next_topic() {
+    let mut d = Desk::new(&[]);
+    d.typed("first").press(KeyCode::Enter).wait().sees("LEVEL1");
+
+    d.press(KeyCode::F(3))
+        .sees("How deep do you want to go?")
+        .sees("Plain words  (your level)");
+    for level in datajack::teach::Level::ALL {
+        d.sees(level.name()).sees(level.who());
+    }
+    d.press(KeyCode::Down)
+        .press(KeyCode::Down)
+        .press(KeyCode::Enter);
+    d.sees("LEVEL1").sees("Level 1 of 5");
+
+    d.typed("second")
+        .press(KeyCode::Enter)
+        .wait()
+        .sees("LEVEL3")
+        .sees("Level 3 of 5");
+    d.sees("Simpler version")
+        .press(KeyCode::Char('s'))
+        .wait()
+        .sees("LEVEL2");
+
+    // The level can also be changed with a number, at any time.
+    d.press(KeyCode::F(3)).press(KeyCode::Char('5'));
+    d.typed("third").press(KeyCode::Enter).wait().sees("LEVEL5");
+}
+
+#[test]
+fn looking_at_the_levels_does_not_disturb_a_topic_being_written() {
+    let mut d = Desk::new(&[("FAKE_DELAY", "300")]);
+    d.typed("x")
+        .press(KeyCode::Enter)
+        .press(KeyCode::F(3))
+        .sees("How deep")
+        .sees_no("Stop");
+    d.wait()
+        .sees("How deep")
+        .press(KeyCode::Esc)
+        .sees("LEVEL1")
+        .sees("►[d] Go deeper");
+}
+
+#[test]
+fn the_level_is_remembered_but_going_deeper_does_not_change_it() {
+    let store = common::fresh_store();
+    let open = || {
+        let mut d = Desk::new(&[]);
+        let claude = datajack::claude::Claude::with_program(
+            common::fake_program(),
+            &[("FAKE_CLAUDE", "write")],
+        );
+        d.app = datajack::ui::App::new(claude, datajack::ui::Colors::Full, store.clone());
+        d
+    };
+    let mut d = open();
+    d.press(KeyCode::F(3)).press(KeyCode::Char('2'));
+    d.typed("x")
+        .press(KeyCode::Enter)
+        .wait()
+        .press(KeyCode::Char('d'))
+        .wait()
+        .sees("LEVEL3");
+
+    let mut d = open();
+    d.typed("y").press(KeyCode::Enter).wait().sees("LEVEL2");
 }

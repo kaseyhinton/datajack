@@ -1,5 +1,6 @@
 //! What the app knows, and what happens when the learner does something.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -9,14 +10,23 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModif
 use super::input::TextInput;
 use super::theme::{Colors, Theme};
 use crate::claude::{Cancel, Claude, Problem, Progress, Status};
+use crate::settings::{Settings, Store};
 use crate::teach::{Explainer, Explanation, Level};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Screen {
     /// How to get Claude ready.
     Setup,
     Learn,
+    /// Choosing a level.
+    Levels,
 }
+
+/// The main menu: key, full name, short name, screen.
+pub const MENU: [(u8, &str, &str, Screen); 2] = [
+    (1, "Learn", "Learn", Screen::Learn),
+    (3, "My level", "Level", Screen::Levels),
+];
 
 /// Everything a learner can move to or press.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +39,8 @@ pub enum Act {
     CheckAgain,
     Deeper,
     Simpler,
+    /// Choose this level.
+    Pick(Level),
 }
 
 impl Act {
@@ -36,13 +48,18 @@ impl Act {
     pub fn is_input(self) -> bool {
         matches!(self, Act::Topic)
     }
+
+    /// Whether this is one of a list, where the arrow keys move up and down.
+    pub fn is_item(self) -> bool {
+        matches!(self, Act::Pick(_))
+    }
 }
 
 /// Work going on in the background.
 pub struct Job {
     id: u64,
-    /// The learner is not waiting for this.
-    quiet: bool,
+    /// The screen that shows the learner it is going on. None for work they need not know about.
+    screen: Option<Screen>,
     pub cancel: Cancel,
     pub progress: Progress,
     pub started: Instant,
@@ -76,6 +93,14 @@ pub enum Goal {
     Anchor,
 }
 
+/// A spot on a screen to come back to.
+#[derive(Clone, Copy)]
+struct Place {
+    focus: Act,
+    scroll: usize,
+    goal: Goal,
+}
+
 pub struct App {
     pub theme: Theme,
     pub screen: Screen,
@@ -84,6 +109,12 @@ pub struct App {
     pub goal: Goal,
     pub view: View,
     pub quit: bool,
+    /// Something worth a line at the top of the page, until the next action.
+    pub notice: Option<String>,
+    pub settings: Settings,
+    store: Store,
+    /// Where the learner was on the screens they left.
+    left: HashMap<Screen, Place>,
     pub job: Option<Job>,
 
     pub topic: TextInput,
@@ -109,7 +140,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(claude: Claude, colors: Colors) -> Self {
+    pub fn new(claude: Claude, colors: Colors, store: Store) -> Self {
         let (tx, rx) = mpsc::channel();
         App {
             theme: Theme::new(colors),
@@ -119,6 +150,10 @@ impl App {
             goal: Goal::Stay,
             view: View::default(),
             quit: false,
+            notice: None,
+            settings: store.load(),
+            store,
+            left: HashMap::new(),
             job: None,
             topic: TextInput::default(),
             asked: String::new(),
@@ -137,9 +172,9 @@ impl App {
         }
     }
 
-    /// The work the learner is waiting for.
+    /// The work the learner is waiting for on this screen.
     pub fn waiting(&self) -> Option<&Job> {
-        self.job.as_ref().filter(|j| !j.quiet)
+        self.job.as_ref().filter(|j| j.screen == Some(self.screen))
     }
 
     /// The explanation on show.
@@ -152,7 +187,7 @@ impl App {
         match self.explanation() {
             _ if self.waiting().is_some() => self.asked_level,
             Some(e) => e.level,
-            None => Level::One,
+            None => self.settings.level,
         }
     }
 
@@ -164,8 +199,13 @@ impl App {
 
     /// Every action on offer, in the order Tab visits them.
     pub fn actions(&self) -> Vec<Act> {
+        self.actions_on(self.screen)
+    }
+
+    fn actions_on(&self, screen: Screen) -> Vec<Act> {
         let mut acts = Vec::new();
-        match self.screen {
+        match screen {
+            Screen::Levels => acts.extend(Level::ALL.map(Act::Pick)),
             Screen::Setup => acts.push(Act::CheckAgain),
             Screen::Learn => {
                 acts.extend([Act::Topic, Act::Explain]);
@@ -197,6 +237,7 @@ impl App {
             Act::Topic => Some('n'),
             Act::Deeper => Some('d'),
             Act::Simpler => Some('s'),
+            Act::Pick(level) => Some((b'0' + level.number()) as char),
             _ => None,
         }
     }
@@ -239,8 +280,13 @@ impl App {
             KeyCode::BackTab => self.move_focus(-1),
             KeyCode::PageDown => self.scroll_by(self.view.height.saturating_sub(2) as isize),
             KeyCode::PageUp => self.scroll_by(-(self.view.height.saturating_sub(2) as isize)),
-            KeyCode::Down => self.scroll_by(1),
-            KeyCode::Up => self.scroll_by(-1),
+            KeyCode::Down => self.up_or_down(1),
+            KeyCode::Up => self.up_or_down(-1),
+            KeyCode::F(n) => {
+                if let Some((_, _, _, screen)) = MENU.iter().find(|m| m.0 == n) {
+                    self.go(*screen);
+                }
+            }
             _ => {
                 if let Some(input) = self.focused_input() {
                     if input.key(key) {
@@ -273,6 +319,21 @@ impl App {
         self.set_focus(acts[next]);
     }
 
+    /// Moves along a list, or scrolls when the focus is not on one.
+    fn up_or_down(&mut self, by: isize) {
+        if self.focus.is_item() {
+            let acts = self.actions();
+            let at = acts.iter().position(|a| *a == self.focus).unwrap_or(0);
+            if let Some(next) = at.checked_add_signed(by).and_then(|i| acts.get(i))
+                && next.is_item()
+            {
+                self.set_focus(*next);
+                return;
+            }
+        }
+        self.scroll_by(by);
+    }
+
     fn scroll_by(&mut self, by: isize) {
         self.scroll = self.scroll.saturating_add_signed(by);
         self.goal = Goal::Stay;
@@ -281,6 +342,8 @@ impl App {
     fn escape(&mut self) {
         if self.waiting().is_some() {
             self.run(Act::Stop);
+        } else if self.screen == Screen::Levels {
+            self.go(Screen::Learn);
         }
     }
 
@@ -290,6 +353,7 @@ impl App {
         if !self.actions().contains(&act) {
             return;
         }
+        self.notice = None;
         match act {
             Act::Topic | Act::Explain => {
                 if self.topic.is_blank() {
@@ -297,7 +361,7 @@ impl App {
                 } else {
                     self.asked = self.topic.text().trim().to_string();
                     self.versions.clear();
-                    self.explain(Level::One);
+                    self.explain(self.settings.level);
                 }
             }
             Act::Retry => self.explain(self.asked_level),
@@ -307,12 +371,17 @@ impl App {
             }
             Act::Deeper => self.show_level(self.shown.deeper()),
             Act::Simpler => self.show_level(self.shown.simpler()),
+            Act::Pick(level) => {
+                self.settings.level = level;
+                self.save_settings();
+                self.go(Screen::Learn);
+                self.set_focus(Act::Topic);
+            }
             Act::Stop => {
                 self.stop_job();
                 if self.explanation().is_some() {
                     // Stopped on the way to another level: the open one is still here.
-                    self.focus = self.reading_focus();
-                    self.goal = Goal::Anchor;
+                    self.point(Screen::Learn, self.reading_focus(), Goal::Anchor);
                 } else {
                     // Ready for a different topic: typing replaces the old one.
                     self.topic.select_all();
@@ -336,15 +405,65 @@ impl App {
         let claude = self.claude.clone();
         self.start(move |_, _| Done::Checked(claude.status()));
         if let Some(job) = &mut self.job {
-            job.quiet = true;
+            job.screen = None;
         }
+    }
+
+    fn save_settings(&mut self) {
+        if self.store.save(&self.settings).is_err() {
+            self.notice =
+                Some("Your choice works now, but it could not be saved for next time.".into());
+        }
+    }
+
+    /// Opens a screen where the learner left it. Work under way carries on.
+    pub fn go(&mut self, screen: Screen) {
+        // Without Claude there is nothing to do elsewhere yet.
+        if screen == self.screen || self.screen == Screen::Setup {
+            return;
+        }
+        self.notice = None;
+        let here = Place {
+            focus: self.focus,
+            scroll: self.scroll,
+            goal: Goal::Stay,
+        };
+        self.left.insert(self.screen, here);
+        self.show(screen);
     }
 
     fn show(&mut self, screen: Screen) {
         self.screen = screen;
-        self.scroll = 0;
-        self.goal = Goal::Stay;
-        self.focus = self.actions()[0];
+        let acts = self.actions();
+        let start = match screen {
+            Screen::Levels => Act::Pick(self.settings.level),
+            _ => acts[0],
+        };
+        let place = match self.left.remove(&screen) {
+            Some(place) if screen != Screen::Levels && acts.contains(&place.focus) => place,
+            _ => Place {
+                focus: start,
+                scroll: 0,
+                goal: Goal::Focus,
+            },
+        };
+        (self.focus, self.scroll, self.goal) = (place.focus, place.scroll, place.goal);
+    }
+
+    /// Points a screen at an action, now or when the learner comes back to it.
+    fn point(&mut self, screen: Screen, focus: Act, goal: Goal) {
+        if self.screen == screen {
+            (self.focus, self.goal) = (focus, goal);
+        } else {
+            self.left.insert(
+                screen,
+                Place {
+                    focus,
+                    scroll: 0,
+                    goal,
+                },
+            );
+        }
     }
 
     /// Shows the setup steps if that is what the problem needs.
@@ -365,8 +484,7 @@ impl App {
         if self.version(level).is_some() {
             self.shown = level;
             self.problem = None;
-            self.focus = self.reading_focus();
-            self.goal = Goal::Anchor;
+            self.point(Screen::Learn, self.reading_focus(), Goal::Anchor);
         } else {
             self.explain(level);
         }
@@ -374,7 +492,7 @@ impl App {
 
     /// Where Enter should point while the learner reads.
     fn reading_focus(&self) -> Act {
-        let acts = self.actions();
+        let acts = self.actions_on(Screen::Learn);
         let first = [Act::Deeper, Act::Simpler]
             .into_iter()
             .find(|a| acts.contains(a));
@@ -406,7 +524,7 @@ impl App {
         let cancel = Cancel::default();
         self.job = Some(Job {
             id,
-            quiet: false,
+            screen: Some(self.screen),
             cancel: cancel.clone(),
             progress: Progress::Thinking,
             started: Instant::now(),
@@ -476,15 +594,14 @@ impl App {
                 self.shown = e.level;
                 self.versions.push(e);
                 self.topic.clear();
-                self.focus = self.reading_focus();
-                self.goal = Goal::Anchor;
+                self.point(Screen::Learn, self.reading_focus(), Goal::Anchor);
             }
             Done::Explained(Err(problem)) => {
                 if self.needs_setup(&problem) {
                     return;
                 }
                 self.problem = Some(problem);
-                self.set_focus(Act::Retry);
+                self.point(Screen::Learn, Act::Retry, Goal::Focus);
             }
         }
     }

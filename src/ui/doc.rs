@@ -169,6 +169,24 @@ impl Doc {
         self.spots.extend(acts.drain(..).map(|a| (a, at..at + 1)));
     }
 
+    /// One of a list: a title, and a line about it.
+    pub fn item(&mut self, act: Act, title: &str, about: &str, color: Style) {
+        let start = self.lines.len();
+        if act == self.focus {
+            let room = self.inner();
+            let text = clip(&format!("► {title}"), room);
+            let gap = " ".repeat(room.saturating_sub(text.width()));
+            self.push(vec![(text + &gap, self.theme.focus())]);
+        } else {
+            self.marked("  ", color, title, color.add_modifier(Modifier::BOLD));
+        }
+        if !about.is_empty() {
+            self.marked("    ", color, about, self.theme.text());
+        }
+        self.spots.push((act, start..self.lines.len()));
+        self.blank();
+    }
+
     /// A box to type in. `key` is the letter that moves here from elsewhere on the screen.
     pub fn input(
         &mut self,

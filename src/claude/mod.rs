@@ -297,7 +297,10 @@ impl Claude {
         }
         cmd.envs(self.env.iter().map(|(k, v)| (k, v)));
         // An empty folder of our own, so Claude never works in the learner's files.
-        let dir = crate::paths::home().join("claude");
+        let dir = match &self.program {
+            Some(_) => std::env::temp_dir().join("datajack-tests").join("claude"),
+            None => crate::paths::home().join("claude"),
+        };
         if std::fs::create_dir_all(&dir).is_ok() {
             cmd.current_dir(dir);
         }

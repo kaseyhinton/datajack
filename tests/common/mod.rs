@@ -2,9 +2,11 @@
 
 use std::path::PathBuf;
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use datajack::claude::Claude;
+use datajack::settings::Store;
 use datajack::ui::{App, Colors, draw};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -41,7 +43,7 @@ impl Desk {
         all.extend(env);
         let claude = Claude::with_program(fake_program(), &all);
         Desk {
-            app: App::new(claude, Colors::Full),
+            app: App::new(claude, Colors::Full, fresh_store()),
             terminal: Terminal::new(TestBackend::new(width, height)).unwrap(),
         }
     }
@@ -103,4 +105,12 @@ impl Desk {
         assert!(!screen.contains(text), "{text:?} is on:\n{screen}");
         self
     }
+}
+
+/// A settings file that does not exist yet, in a folder of its own.
+pub fn fresh_store() -> Store {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("datajack-tests-{}", std::process::id()));
+    Store::new(dir.join(n.to_string()).join("settings.json"))
 }
