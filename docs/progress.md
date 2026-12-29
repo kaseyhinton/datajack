@@ -33,7 +33,7 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 ### Story #3: Write a short, plain explanation of any topic
 
 - [x] Any topic or question gets an explanation (live)
-- [x] 200 words or fewer (live: 145 to 177 words; test: longer answers are rewritten, then cut)
+- [x] 200 words or fewer (live: 154 to 197 words; test: longer answers are rewritten, then cut)
 - [x] Special words are explained the first time (live, by reading the trial)
 - [x] Says which meaning it covers (live: "Mercury")
 - [x] A trial of ten topics meets all of these: [trials/ten-topics.md](trials/ten-topics.md)
