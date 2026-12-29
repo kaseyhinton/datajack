@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #25
+**Next:** Story #26
 
 ## Could not check
 
@@ -217,3 +217,12 @@ Trial: [trials/practice.md](trials/practice.md)
 - [x] The learner types an answer and compares it with the correct one (live, test)
 - [x] The solved steps can be looked at again at any time (test)
 - [x] Not offered when a topic has no worked example (live, test)
+
+### Story #25: Design one bold look for every screen
+
+- [x] One written style guide: [style-guide.md](style-guide.md)
+- [x] Every screen uses it (live: walked through each one)
+- [x] Each level has its own colour (live, test)
+- [x] Long explanations are easy to read (live; test: contrast of at least 12 to 1)
+- [x] Works in a small window or with few colours (live: 50 by 16 and 30 by 10, and 16 colours and
+  none)

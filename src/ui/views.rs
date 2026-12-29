@@ -71,7 +71,7 @@ const INSTALL: (&str, &str) = if cfg!(windows) {
 };
 
 fn setup(app: &App, doc: &mut Doc) {
-    doc.heading("Let's get Claude ready");
+    doc.title("Let's get Claude ready", doc.theme.heading());
     doc.blank();
     doc.text("DataJack needs Claude Code on your computer to research and write.");
     doc.blank();
@@ -184,7 +184,7 @@ pub(super) fn trouble(app: &App, doc: &mut Doc, problem: &Problem) {
 
 fn explanation(app: &App, doc: &mut Doc, e: &Explanation) {
     let color = doc.theme.level(e.level);
-    doc.styled(&e.title.to_uppercase(), color.add_modifier(Modifier::BOLD));
+    doc.title(&e.title.to_uppercase(), color);
     level_bar(doc, e.level);
     let mut row = Vec::new();
     if e.level.simpler().is_some() {
@@ -244,7 +244,7 @@ fn level_bar(doc: &mut Doc, level: Level) {
 }
 
 fn levels(app: &App, doc: &mut Doc) {
-    doc.heading("How deep do you want to go?");
+    doc.title("How deep do you want to go?", doc.theme.heading());
     doc.blank();
     doc.note("Each level adds more detail and more advanced words. Your choice is used for the next topic you enter. You can change it at any time.");
     doc.blank();
@@ -265,7 +265,7 @@ fn levels(app: &App, doc: &mut Doc) {
 
 fn books(app: &App, doc: &mut Doc) {
     let b = &app.books;
-    doc.heading("Get the main ideas of a book");
+    doc.title("Get the main ideas of a book", doc.theme.heading());
     doc.blank();
     let key = app.hotkey(Act::BookTitle);
     doc.input(
@@ -333,7 +333,7 @@ fn books(app: &App, doc: &mut Doc) {
 }
 
 fn book_summary(app: &App, doc: &mut Doc, s: &Summary) {
-    doc.heading(&s.title.to_uppercase());
+    doc.title(&s.title.to_uppercase(), doc.theme.heading());
     if let Some(author) = &s.author {
         doc.note(&format!("by {author}"));
     }
@@ -437,7 +437,7 @@ fn language_name(code: &str) -> Option<String> {
 
 fn add_file(app: &App, doc: &mut Doc) {
     let b = &app.books;
-    doc.heading("Add your own book");
+    doc.title("Add your own book", doc.theme.heading());
     doc.blank();
     if let Some(problem) = b.file_problem {
         let bad = doc.theme.bad();

@@ -24,6 +24,8 @@ pub struct Doc {
     /// The line to show at the top when new content arrives.
     pub anchor: usize,
     card: Option<Style>,
+    /// A mark down the left side of whatever is being added.
+    edge: Option<(&'static str, Style)>,
 }
 
 /// Something to press.
@@ -43,6 +45,7 @@ impl Doc {
             spots: Vec::new(),
             anchor: 0,
             card: None,
+            edge: None,
         }
     }
 
@@ -50,6 +53,8 @@ impl Doc {
     pub fn inner(&self) -> usize {
         if self.card.is_some() {
             self.width - 4
+        } else if self.edge.is_some() {
+            self.width - 2
         } else {
             self.width
         }
@@ -59,11 +64,35 @@ impl Doc {
         if let Some(border) = self.card {
             let used: usize = spans.iter().map(|(s, _)| s.width()).sum();
             let gap = self.inner().saturating_sub(used);
-            spans.insert(0, ("│ ".into(), border));
+            spans.insert(0, ("┃ ".into(), border));
             spans.push((" ".repeat(gap), Style::new()));
-            spans.push((" │".into(), border));
+            spans.push((" ┃".into(), border));
+            self.on_panel(&mut spans);
+        } else if let Some((mark, style)) = self.edge {
+            spans.insert(0, (format!("{mark} "), style));
         }
         self.lines.push(DocLine { spans });
+    }
+
+    /// Lays the panel under everything that has no background of its own.
+    fn on_panel(&self, spans: &mut [(String, Style)]) {
+        for (_, style) in spans {
+            if style.bg.is_none() {
+                *style = style.patch(self.theme.panel());
+            }
+        }
+    }
+
+    /// The name of a screen, a topic or a book.
+    pub fn title(&mut self, text: &str, style: Style) {
+        self.marked("▓▒░ ", style, text, style.add_modifier(Modifier::BOLD));
+    }
+
+    /// Marks everything `fill` adds with an edge down the left side.
+    pub fn edged(&mut self, mark: &'static str, style: Style, fill: impl FnOnce(&mut Doc)) {
+        self.edge = Some((mark, style));
+        fill(self);
+        self.edge = None;
     }
 
     pub fn blank(&mut self) {
@@ -108,21 +137,27 @@ impl Doc {
 
     /// Draws a box around whatever `fill` adds.
     pub fn card(&mut self, title: &str, border: Style, fill: impl FnOnce(&mut Doc)) {
-        let title: String = clip(title, self.width.saturating_sub(6));
-        let rest = self.width.saturating_sub(title.width() + 5);
-        let mut top = vec![("┌─".to_string(), border)];
-        if title.is_empty() {
-            top.push(("─".repeat(rest + 2), border));
+        let title: String = clip(title, self.width.saturating_sub(8));
+        let rest = self.width.saturating_sub(title.width() + 7);
+        // The colour of quiet edges is too faint for words.
+        let name = if border == self.theme.line() {
+            self.theme.text()
         } else {
-            top.push((format!(" {title} "), border.add_modifier(Modifier::BOLD)));
-            top.push(("─".repeat(rest), border));
-        }
-        top.push(("┐".into(), border));
+            border
+        };
+        let mut top = vec![
+            ("┏━┫".to_string(), border),
+            (format!(" {title} "), name.add_modifier(Modifier::BOLD)),
+            (format!("┣{}┓", "━".repeat(rest)), border),
+        ];
+        self.on_panel(&mut top);
         self.push(top);
         self.card = Some(border);
         fill(self);
         self.card = None;
-        self.push(vec![(format!("└{}┘", "─".repeat(self.width - 2)), border)]);
+        let mut end = vec![(format!("┗{}┛", "━".repeat(self.width - 2)), border)];
+        self.on_panel(&mut end);
+        self.push(end);
     }
 
     /// Things to press, side by side, on as many lines as they need.
@@ -152,7 +187,7 @@ impl Doc {
                 if focused {
                     self.theme.focus()
                 } else {
-                    self.theme.action()
+                    self.theme.chip()
                 },
             ));
             acts.push(b.act);
@@ -253,8 +288,14 @@ impl Doc {
         } else {
             self.theme.line()
         };
-        let bar = |l: &str, r: &str| vec![(format!("{l}{}{r}", "─".repeat(room + 2)), border)];
-        self.push(bar("┌", "┐"));
+        // A heavy box is the one being typed in, for terminals with few colours.
+        let [tl, tr, bl, br, across, down] = if focused {
+            ["┏", "┓", "┗", "┛", "━", "┃"]
+        } else {
+            ["┌", "┐", "└", "┘", "─", "│"]
+        };
+        let bar = |l: &str, r: &str| vec![(format!("{l}{}{r}", across.repeat(room + 2)), border)];
+        self.push(bar(tl, tr));
 
         let mut chars: Vec<char> = input.text().chars().collect();
         let showing_hint = chars.is_empty() && !focused;
@@ -288,12 +329,12 @@ impl Doc {
         }
         for mut row in rows {
             let used: usize = row.iter().map(|(s, _)| s.width()).sum();
-            row.insert(0, ("│ ".into(), border));
+            row.insert(0, (format!("{down} "), border));
             row.push((" ".repeat(room.saturating_sub(used)), Style::new()));
-            row.push((" │".into(), border));
+            row.push((format!(" {down}"), border));
             self.push(row);
         }
-        self.push(bar("└", "┘"));
+        self.push(bar(bl, br));
         self.spots.push((act, start..self.lines.len()));
     }
 

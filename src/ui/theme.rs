@@ -56,7 +56,13 @@ struct Shade(u8, u8, u8, Color);
 const BACKGROUND: Shade = Shade(0x0A, 0x0E, 0x16, Color::Reset);
 const TEXT: Shade = Shade(0xDC, 0xE6, 0xEE, Color::Reset);
 const DIM: Shade = Shade(0x8A, 0x9B, 0xAD, Color::Gray);
-const LINE: Shade = Shade(0x3A, 0x4A, 0x5E, Color::DarkGray);
+const LINE: Shade = Shade(0x56, 0x6A, 0x84, Color::DarkGray);
+/// Behind cards and the bars at the top and bottom.
+const PANEL: Shade = Shade(0x10, 0x18, 0x26, Color::Reset);
+/// Behind things to press.
+const CHIP: Shade = Shade(0x1D, 0x22, 0x3C, Color::Reset);
+/// The sleeping cells in the margins. Decoration only.
+const FAINT: Shade = Shade(0x26, 0x33, 0x47, Color::DarkGray);
 const CYAN: Shade = Shade(0x22, 0xE6, 0xFF, Color::LightCyan);
 const VIOLET: Shade = Shade(0xB7, 0x94, 0xFF, Color::LightMagenta);
 const GREEN: Shade = Shade(0x4B, 0xF5, 0x9B, Color::LightGreen);
@@ -114,6 +120,20 @@ impl Theme {
     /// Things the learner can press.
     pub fn action(&self) -> Style {
         self.fg(VIOLET)
+    }
+
+    /// A button that is not focused.
+    pub fn chip(&self) -> Style {
+        self.fg(VIOLET).bg(self.color(CHIP))
+    }
+
+    /// Laid under cards and bars.
+    pub fn panel(&self) -> Style {
+        Style::new().bg(self.color(PANEL))
+    }
+
+    pub fn faint(&self) -> Style {
+        self.fg(FAINT)
     }
 
     /// The one thing Enter will press.
@@ -196,6 +216,44 @@ mod tests {
             with(&[("NO_COLOR", "1"), ("DATAJACK_COLORS", "16")]),
             Colors::Basic
         );
+    }
+
+    /// How far apart two shades are, by the web's accessibility measure.
+    fn contrast(a: Shade, b: Shade) -> f64 {
+        let light = |Shade(r, g, b, _): Shade| {
+            let [r, g, b] = [r, g, b].map(|v| {
+                let v = v as f64 / 255.0;
+                if v <= 0.04045 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            });
+            0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+        };
+        let (a, b) = (light(a), light(b));
+        a.max(b) / a.min(b)
+    }
+
+    #[test]
+    fn everything_stands_out_from_what_is_behind_it() {
+        for back in [BACKGROUND, PANEL, CHIP] {
+            assert!(contrast(TEXT, back) >= 12.0);
+            for shade in [DIM, CYAN, VIOLET, GREEN, AMBER, BLUE, PINK, RED] {
+                assert!(contrast(shade, back) >= 5.0);
+            }
+            assert!(contrast(LINE, back) >= 2.8, "edges of boxes can be seen");
+        }
+    }
+
+    #[test]
+    fn every_level_has_its_own_colour() {
+        for colors in [Colors::Full, Colors::Indexed, Colors::Basic] {
+            let theme = Theme::new(colors);
+            let mut seen: Vec<Style> = Level::ALL.map(|l| theme.level(l)).to_vec();
+            seen.dedup();
+            assert_eq!(seen.len(), 5, "{colors:?}");
+        }
     }
 
     #[test]

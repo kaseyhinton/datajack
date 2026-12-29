@@ -5,28 +5,13 @@ use ratatui::style::Modifier;
 use super::app::{Act, App, Screen};
 use super::doc::Doc;
 use super::views::{button, trouble, waiting};
-use crate::teach::{Check, Explanation, Verdict};
+use crate::teach::{Check, Explanation, Level, Verdict};
 
 /// The steps of an explanation, and what comes after them.
 pub fn steps(app: &App, doc: &mut Doc, e: &Explanation) {
     let p = &app.practice;
-    let count = e.steps.len();
-    if p.shows_all(e) {
-        for (i, step) in e.steps.iter().enumerate() {
-            if i > 0 {
-                doc.blank();
-            }
-            if count > 1 {
-                doc.heading(&step.title);
-            }
-            doc.text(&step.text);
-        }
-    } else if let Some(step) = e.steps.get(p.step) {
-        progress(doc, "Step", p.step, count);
-        doc.heading(&step.title);
-        doc.blank();
-        doc.text(&step.text);
-    }
+    let (mark, color) = (depth_mark(e.level), doc.theme.level(e.level));
+    doc.edged(mark, color, |doc| step_text(app, doc, e));
     doc.blank();
     let mut row = Vec::new();
     let mut after = Vec::new();
@@ -53,6 +38,32 @@ pub fn steps(app: &App, doc: &mut Doc, e: &Explanation) {
     }
 }
 
+/// The edge of the text grows heavier with every level.
+fn depth_mark(level: Level) -> &'static str {
+    ["▏", "▎", "▍", "▌", "▊"][level.number() as usize - 1]
+}
+
+fn step_text(app: &App, doc: &mut Doc, e: &Explanation) {
+    let p = &app.practice;
+    let count = e.steps.len();
+    if p.shows_all(e) {
+        for (i, step) in e.steps.iter().enumerate() {
+            if i > 0 {
+                doc.blank();
+            }
+            if count > 1 {
+                doc.heading(&step.title);
+            }
+            doc.text(&step.text);
+        }
+    } else if let Some(step) = e.steps.get(p.step) {
+        progress(doc, "Step", p.step, count);
+        doc.heading(&step.title);
+        doc.blank();
+        doc.text(&step.text);
+    }
+}
+
 /// "Step 2 of 5", with a mark for each step.
 fn progress(doc: &mut Doc, what: &str, at: usize, count: usize) {
     let marks: String = (0..count)
@@ -68,7 +79,7 @@ fn progress(doc: &mut Doc, what: &str, at: usize, count: usize) {
 pub fn quiz(app: &App, doc: &mut Doc) {
     let p = &app.practice;
     let topic = app.explanation().map_or("", |e| e.title.as_str());
-    doc.heading(&format!("Quick questions: {topic}"));
+    doc.title(&format!("Quick questions: {topic}"), doc.theme.heading());
     doc.blank();
     let Some(quiz) = &p.quiz else {
         if app.waiting().is_some() {
@@ -193,7 +204,7 @@ fn results(app: &App, doc: &mut Doc) {
 pub fn example(app: &App, doc: &mut Doc) {
     let p = &app.practice;
     let topic = app.explanation().map_or("", |e| e.title.as_str());
-    doc.heading(&format!("Worked example: {topic}"));
+    doc.title(&format!("Worked example: {topic}"), doc.theme.heading());
     doc.blank();
     let Some(lesson) = &p.lesson else {
         if app.waiting_on(Screen::Example).is_some() {

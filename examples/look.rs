@@ -72,7 +72,7 @@ fn main() {
         );
     };
 
-    wait("DATAJACK", true);
+    wait("F1", true);
     for step in steps {
         let (what, value) = step.split_once(':').unwrap_or((step, ""));
         match what {

@@ -8,6 +8,7 @@ use ratatui::widgets::{Block, Paragraph};
 
 use super::app::{App, Goal, MENU, Screen};
 use super::doc::clip;
+use super::theme::Colors;
 use super::views;
 
 /// Lines longer than this are tiring to read.
@@ -31,18 +32,22 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     let left = area.x + (area.width - width) / 2;
     let row = |y: u16| Rect::new(left, area.y + y, width, 1);
 
+    margins(frame, app, left, width);
+    let bar = |y: u16| Rect::new(area.x, area.y + y, area.width, 1);
+    frame.render_widget(Block::new().style(app.theme.panel()), bar(0));
+    frame.render_widget(Block::new().style(app.theme.panel()), bar(area.height - 1));
     frame.render_widget(Paragraph::new(header(app, width as usize)), row(0));
     frame.render_widget(
         Paragraph::new(footer(app, width as usize)),
         row(area.height - 1),
     );
     if rules == 1 {
-        let rule = "─".repeat(width as usize);
-        frame.render_widget(Paragraph::new(rule.clone()).style(app.theme.line()), row(1));
-        frame.render_widget(
-            Paragraph::new(rule).style(app.theme.line()),
-            row(area.height - 2),
-        );
+        // The frame takes the colour of the level in use, so going deeper changes the whole room.
+        let color = app.theme.level(app.level_in_use());
+        for (y, mark) in [(1, "▔"), (area.height - 2, "▁")] {
+            let rule = mark.repeat(area.width as usize);
+            frame.render_widget(Paragraph::new(rule).style(color), bar(y));
+        }
     }
 
     let body = Rect::new(left, area.y + top, width, area.height - top - bottom);
@@ -58,6 +63,45 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         .collect();
     frame.render_widget(Paragraph::new(lines), body);
     scroll_bar(frame, app, body);
+}
+
+/// Sleeping brain cells beside the page, in windows wide enough to have margins.
+fn margins(frame: &mut Frame, app: &App, left: u16, width: u16) {
+    let area = frame.area();
+    if app.theme.colors == Colors::None {
+        return;
+    }
+    let style = app.theme.faint();
+    let buffer = frame.buffer_mut();
+    for y in area.top() + 2..area.bottom().saturating_sub(2) {
+        // Two columns beside the page stay empty, and one more for the scroll bar.
+        let sides = (area.left()..left.saturating_sub(2)).chain(left + width + 3..area.right());
+        for x in sides {
+            if let Some(mark) = cell_mark(x, y) {
+                buffer[(x, y)].set_symbol(mark).set_style(style);
+            }
+        }
+    }
+}
+
+/// What lies at a spot in the margins: mostly nothing, always the same.
+fn cell_mark(x: u16, y: u16) -> Option<&'static str> {
+    match scatter(x, y) % 40 {
+        0 => Some("●"),
+        1 | 2 => Some("•"),
+        3 => Some("╱"),
+        4 => Some("╲"),
+        5..=8 => Some("·"),
+        _ => None,
+    }
+}
+
+/// A number that looks random but is the same every time for the same spot.
+pub(super) fn scatter(x: u16, y: u16) -> u32 {
+    let mut n = (x as u32).wrapping_mul(0x9E37_79B1) ^ (y as u32).wrapping_mul(0x85EB_CA77);
+    n = (n ^ (n >> 15)).wrapping_mul(0x2C1B_3C6D);
+    n = (n ^ (n >> 12)).wrapping_mul(0x297A_2D39);
+    n ^ (n >> 15)
 }
 
 /// Settles where the page is scrolled to.
@@ -93,7 +137,7 @@ fn place(app: &mut App, doc: &super::doc::Doc) {
 fn header(app: &App, width: usize) -> Line<'static> {
     let level = app.level_in_use();
     let right = Span::styled(format!("Level {}", level.number()), app.theme.level(level));
-    let name = Span::styled("DATAJACK", app.theme.heading());
+    let name = Span::styled("▓▒░ DATAJACK", app.theme.heading());
     if app.screen == Screen::Setup {
         return Line::from(name);
     }
@@ -121,9 +165,26 @@ fn header(app: &App, width: usize) -> Line<'static> {
         spans
     };
     let size = |spans: &[Span]| spans.iter().map(Span::width).sum::<usize>();
-    let choices = [[vec![name], menu(false)].concat(), menu(false), menu(true)];
+    // With no room for every name, only the open screen's is shown.
+    let open = MENU.iter().find(|m| m.3 == app.screen.home());
+    let tiny = vec![
+        Span::styled(
+            format!("F1-F{} ", MENU[MENU.len() - 1].0),
+            app.theme.action(),
+        ),
+        Span::styled(
+            open.map_or(String::new(), |m| format!("[{}]", m.2)),
+            app.theme.heading(),
+        ),
+    ];
+    let choices = [
+        [vec![name], menu(false)].concat(),
+        menu(false),
+        menu(true),
+        tiny,
+    ];
     let room = width.saturating_sub(right.width() + 1);
-    let fits = choices.iter().position(|c| size(c) <= room).unwrap_or(2);
+    let fits = choices.iter().position(|c| size(c) <= room).unwrap_or(3);
     let mut spans = choices[fits].clone();
     let gap = width.saturating_sub(size(&spans) + right.width());
     spans.push(Span::raw(" ".repeat(gap)));
