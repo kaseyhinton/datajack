@@ -2,6 +2,7 @@
 
 use super::app::{Act, App, Done, Goal, Screen};
 use super::input::TextInput;
+use super::motion::Kind;
 use crate::claude::{Claude, Problem};
 use crate::teach::{Check, Example, ExampleWriter, Explanation, Question, Quizzer, Verdict};
 
@@ -192,7 +193,10 @@ impl App {
     pub(super) fn run_practice(&mut self, act: Act) {
         match act {
             Act::Next | Act::Back if self.screen == Screen::Example => self.move_lesson(act),
-            Act::Next => self.open_step(self.practice.step + 1),
+            Act::Next => {
+                self.open_step(self.practice.step + 1);
+                self.animate(Screen::Learn, Kind::Decode);
+            }
             Act::Back => {
                 self.open_step(self.practice.step.saturating_sub(1));
                 self.focus = Act::Back;
@@ -255,6 +259,7 @@ impl App {
                             .map_or(Act::Leave, |s| Act::ReadAgain(*s)),
                     };
                     self.point(Screen::Quiz, next, Goal::Anchor);
+                    self.animate(Screen::Quiz, Kind::Decode);
                 }
             }
             Act::LookBack => {
@@ -311,6 +316,7 @@ impl App {
             Ok(questions) => {
                 self.practice.quiz = Some(Quiz::new(questions));
                 self.point(Screen::Quiz, Act::Answer, Goal::Anchor);
+                self.animate(Screen::Quiz, Kind::Decode);
             }
             Err(problem) => {
                 if !self.needs_setup(&problem) {
@@ -345,10 +351,15 @@ impl App {
     pub(super) fn answer_checked(&mut self, result: Result<Check, Problem>) {
         match result {
             Ok(check) => {
+                let effect = match check.verdict {
+                    Verdict::Right => Kind::Win,
+                    _ => Kind::Decode,
+                };
                 if let Some(quiz) = &mut self.practice.quiz {
                     quiz.checks.push(check);
                 }
                 self.point(Screen::Quiz, Act::NextQuestion, Goal::Focus);
+                self.animate(Screen::Quiz, effect);
             }
             Err(problem) => {
                 if !self.needs_setup(&problem) {
@@ -383,6 +394,7 @@ impl App {
                     compared: false,
                 });
                 self.point(Screen::Example, Act::Next, Goal::Anchor);
+                self.animate(Screen::Example, Kind::Decode);
             }
             Ok(None) => {
                 // On a closer look there is nothing to solve, so it is no longer offered.
@@ -421,6 +433,9 @@ impl App {
             Goal::Focus
         };
         self.point(Screen::Example, focus, goal);
+        if act == Act::Next {
+            self.animate(Screen::Example, Kind::Decode);
+        }
     }
 
     fn compare(&mut self) {

@@ -23,6 +23,8 @@ pub struct Doc {
     pub spots: Vec<(Act, Range<usize>)>,
     /// The line to show at the top when new content arrives.
     pub anchor: usize,
+    /// The lines that decode when they are new.
+    pub fresh: Range<usize>,
     card: Option<Style>,
     /// A mark down the left side of whatever is being added.
     edge: Option<(&'static str, Style)>,
@@ -44,6 +46,7 @@ impl Doc {
             lines: Vec::new(),
             spots: Vec::new(),
             anchor: 0,
+            fresh: 0..0,
             card: None,
             edge: None,
         }
@@ -93,6 +96,13 @@ impl Doc {
         self.edge = Some((mark, style));
         fill(self);
         self.edge = None;
+    }
+
+    /// Everything `fill` adds is what the learner has not seen yet.
+    pub fn new_text(&mut self, fill: impl FnOnce(&mut Doc)) {
+        let start = self.lines.len();
+        fill(self);
+        self.fresh = start..self.lines.len();
     }
 
     pub fn blank(&mut self) {

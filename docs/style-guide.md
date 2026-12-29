@@ -51,7 +51,7 @@ at the top and bottom of the window. The edge also grows heavier, so depth shows
 - Text is at most 92 columns wide, however wide the window is.
 - Text, dim text and every colour used for words have a contrast of at least 5 to 1 on every
   background. Text to read has at least 12 to 1. A test checks this.
-- Nothing moves or glows behind text.
+- Nothing moves behind text. Movement is over in under a second, or stays at the edges.
 - Colour is never the only sign of anything. There is always a word, a mark or a shape too.
 
 ## Few colours and small windows
@@ -65,3 +65,17 @@ at the top and bottom of the window. The edge also grows heavier, so depth shows
 - Under 24 columns or 6 rows, the app asks for a bigger window.
 
 `DATAJACK_COLORS` set to `full`, `256`, `16` or `none` overrides what the app works out for itself.
+
+## Movement
+
+| When | What | Lasts |
+| --- | --- | --- |
+| Starting | A cable plugs in, and signs fly together into the name | 2.6 s |
+| Waiting | Cells light up in a brain, in the level's colour | As long as it takes |
+| New text | Letters decode out of noise, top to bottom | 0.7 s |
+| Going deeper, or simpler | The page sinks past the level's name, or rises | 0.65 s |
+| Another screen | It sweeps in behind a bright, ragged edge | 0.28 s |
+| A right answer | A green ring of sparks | 0.9 s |
+| Always | A spark runs along the frame, and cells in the margins wake now and then | |
+
+Any key ends a movement at once.

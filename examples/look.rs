@@ -3,7 +3,9 @@
 //!     cargo run --example look -- <folder for pictures> 100x30 "type:jazz" key:enter "wait:Stop" shot:waiting
 //!
 //! Steps: `type:text`, `key:name`, `wait:text` (up to 90 seconds), `gone:text`, `sleep:ms`,
-//! `size:WxH`, `shot:name` (prints the screen, and saves it with its colours as a web page).
+//! `size:WxH`, `shot:name` (prints the screen, and saves it with its colours as a web page),
+//! `snap:name` (the same, with no pause first), `lag:count` (times letters from key to screen).
+//! With `early` as the first step, it does not wait for the opening to end.
 
 use std::io::{Read, Write};
 use std::num::NonZeroU16;
@@ -72,8 +74,12 @@ fn main() {
         );
     };
 
-    wait("F1", true);
-    for step in steps {
+    let early = steps.first().is_some_and(|s| s == "early");
+    if !early {
+        // Past the opening.
+        wait("F1", true);
+    }
+    for step in &steps[usize::from(early)..] {
         let (what, value) = step.split_once(':').unwrap_or((step, ""));
         match what {
             "type" => send(value.as_bytes()),
@@ -90,8 +96,36 @@ fn main() {
                     .set_size(cells(h), cells(w));
                 pty.master.resize(pty_size(w, h)).unwrap();
             }
-            "shot" => {
-                std::thread::sleep(Duration::from_millis(120));
+            "lag" => {
+                // Types letters one by one and times how long each takes to show up.
+                let count = |c: char| {
+                    let text = screen.lock().unwrap().screen().contents();
+                    text.chars().filter(|x| *x == c).count()
+                };
+                let mut times = Vec::new();
+                for i in 0..value.parse::<usize>().unwrap() {
+                    // Letters that are rare on every screen.
+                    let letter = ['z', 'j'][i % 2];
+                    let (before, start) = (count(letter), Instant::now());
+                    send(letter.to_string().as_bytes());
+                    while count(letter) == before && start.elapsed() < Duration::from_secs(2) {
+                        std::thread::sleep(Duration::from_micros(500));
+                    }
+                    times.push(start.elapsed().as_secs_f32() * 1000.0);
+                    std::thread::sleep(Duration::from_millis(37));
+                }
+                times.sort_by(f32::total_cmp);
+                println!(
+                    "(key to screen: middle {:.0} ms, slowest {:.0} ms, of {})",
+                    times[times.len() / 2],
+                    times[times.len() - 1],
+                    times.len()
+                );
+            }
+            "shot" | "snap" => {
+                if what == "shot" {
+                    std::thread::sleep(Duration::from_millis(120));
+                }
                 let screen = screen.lock().unwrap();
                 println!("===== {value}\n{}", rows(screen.screen()));
                 std::fs::write(format!("{folder}/{value}.html"), page(screen.screen())).unwrap();

@@ -5,10 +5,13 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
+use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use super::books::{Books, ReadyText, Shelf};
 use super::input::TextInput;
+use super::motion::{Effect, Kind, Motion};
+use super::opening::Opening;
 use super::practice::Practice;
 use super::theme::{Colors, Theme};
 use crate::books::{BookFile, FileProblem};
@@ -49,6 +52,9 @@ pub const MENU: [(u8, &str, &str, Screen); 3] = [
     (2, "Books", "Books", Screen::Books),
     (3, "My level", "Level", Screen::Levels),
 ];
+
+/// Turns animation up and down.
+pub const MOTION_KEY: u8 = 4;
 
 /// Everything a learner can move to or press.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -206,6 +212,14 @@ pub struct App {
     /// How many times the learner chose "Check again".
     pub checks: usize,
 
+    /// The opening, while it plays.
+    pub opening: Option<Opening>,
+    pub effect: Option<Effect>,
+    /// The last drawing, before any effect was laid over it.
+    pub drawn: Option<Buffer>,
+    /// When the app started, to time what never stops moving.
+    pub born: Instant,
+
     /// Opens a web address.
     pub browser: fn(&str) -> std::io::Result<()>,
     claude: Claude,
@@ -244,6 +258,10 @@ impl App {
             practice: Practice::new(claude.clone()),
             status: Status::Ready,
             checks: 0,
+            opening: None,
+            effect: None,
+            drawn: None,
+            born: Instant::now(),
             browser: crate::browser::open,
             explainer: Explainer::new(claude.clone()),
             claude,
@@ -261,6 +279,11 @@ impl App {
 
     pub(super) fn waiting_on(&self, screen: Screen) -> Option<&Job> {
         self.jobs.iter().find(|j| j.screen == Some(screen))
+    }
+
+    /// Whether the look for Claude is still going on.
+    pub fn is_checking(&self) -> bool {
+        self.jobs.iter().any(|j| j.screen.is_none())
     }
 
     /// Whether any work is under way.
@@ -355,12 +378,38 @@ impl App {
         self.goal = Goal::Focus;
     }
 
+    // ---- Movement ----
+
+    /// Plays the opening, unless the learner turned animation off.
+    pub fn open(&mut self) {
+        self.opening = Opening::new(self.settings.motion);
+    }
+
+    /// Starts an effect over a screen, if the learner is looking at it.
+    pub(super) fn animate(&mut self, screen: Screen, kind: Kind) {
+        if self.settings.motion == Motion::Full && self.screen == screen {
+            self.effect = Some(Effect {
+                kind,
+                started: Instant::now(),
+                before: self.drawn.clone(),
+            });
+        }
+    }
+
+    fn change_motion(&mut self) {
+        self.settings.motion = self.settings.motion.next();
+        self.notice = Some(self.settings.motion.about().into());
+        self.save_settings();
+    }
+
     // ---- Keys ----
 
     pub fn event(&mut self, event: Event) {
         match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
             Event::Paste(text) => {
+                self.opening = None;
+                self.effect = None;
                 if let Some(input) = self.focused_input() {
                     input.insert(&text);
                     self.goal = Goal::Focus;
@@ -384,6 +433,19 @@ impl App {
     fn key(&mut self, key: KeyEvent) {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL)
             && !key.modifiers.contains(KeyModifiers::ALT);
+        // Any key ends whatever is moving. Most keys then do their own job as well, so nothing
+        // typed is lost. Enter and the space bar only show the new text at once, because a
+        // learner in a hurry to read did not mean to press the button under it.
+        let opening = self.opening.take().is_some();
+        let decoding = self.effect.take().is_some_and(|e| e.kind == Kind::Decode);
+        let hurries = match key.code {
+            KeyCode::Enter => true,
+            KeyCode::Char(' ') => !self.focus.is_input(),
+            _ => false,
+        };
+        if hurries && (opening || decoding) {
+            return;
+        }
         match key.code {
             KeyCode::Char('q' | 'c') if ctrl => self.quit = true,
             KeyCode::Esc => self.escape(),
@@ -394,6 +456,7 @@ impl App {
             KeyCode::PageUp => self.scroll_by(-(self.view.height.saturating_sub(2) as isize)),
             KeyCode::Down => self.up_or_down(1),
             KeyCode::Up => self.up_or_down(-1),
+            KeyCode::F(MOTION_KEY) => self.change_motion(),
             KeyCode::F(n) => {
                 if let Some((_, _, _, screen)) = MENU.iter().find(|m| m.0 == n) {
                     self.go(*screen);
@@ -582,6 +645,7 @@ impl App {
         };
         self.left.insert(self.screen, here);
         self.show(screen);
+        self.animate(screen, Kind::Switch);
     }
 
     pub(super) fn show(&mut self, screen: Screen) {
@@ -643,6 +707,7 @@ impl App {
     /// Moves the open topic to another level, asking Claude only if that version is new.
     fn show_level(&mut self, level: Option<Level>) {
         let Some(level) = level else { return };
+        let sinks = level > self.shown;
         if self.version(level).is_some() {
             self.shown = level;
             self.reset_practice();
@@ -651,6 +716,7 @@ impl App {
         } else {
             self.explain(level);
         }
+        self.animate(Screen::Learn, if sinks { Kind::Dive } else { Kind::Rise });
     }
 
     /// Where Enter should point while the learner reads.
@@ -784,6 +850,7 @@ impl App {
                 self.versions.push(e);
                 self.topic.clear();
                 self.point(Screen::Learn, self.reading_focus(), Goal::Anchor);
+                self.animate(Screen::Learn, Kind::Decode);
             }
             Done::Explained(Err(problem)) => {
                 if self.needs_setup(&problem) {
@@ -797,6 +864,22 @@ impl App {
 
     /// How long the screen can wait before it must be drawn again, if at all.
     pub fn next_frame(&self) -> Option<Duration> {
-        self.busy().then_some(Duration::from_millis(100))
+        let ms = Duration::from_millis;
+        match self.settings.motion {
+            _ if self.opening.is_some() || self.effect.is_some() => Some(ms(33)),
+            Motion::Full if self.busy() => Some(ms(80)),
+            Motion::Less if self.busy() => Some(ms(400)),
+            // Only the seconds change.
+            Motion::Off if self.busy() => Some(ms(1000)),
+            // The lights at the edges of the window.
+            Motion::Full => Some(ms(120)),
+            _ => None,
+        }
+    }
+
+    /// Lets go of whatever has finished moving. Returns whether the screen must be drawn again.
+    pub fn settle(&mut self) -> bool {
+        let opened = self.opening.take_if(|o| o.is_over()).is_some();
+        opened | self.effect.take_if(|e| e.at().is_none()).is_some()
     }
 }

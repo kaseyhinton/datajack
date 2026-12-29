@@ -3,13 +3,15 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #26
+**Next:** nothing. Every story is built
 
 ## Could not check
 
 - **Story #2, a reached usage limit.** It cannot be triggered on purpose without using up the
   plan. It is covered by a test with a made-up reply in the same form as the real events.
 
+- **Animations on a slow or remote connection.** Only tried on this computer. F4 turns them down or off.
+- **Other systems.** Only built and run on Windows 11. The Mac and Linux parts are untested.
 - **A rare failed answer.** In one of about 40 live explanations Claude Code reported a failure
   without giving a reason. Ten more tries could not repeat it. The learner sees "Try again", and
   the app now keeps the reason if it happens again.
@@ -226,3 +228,21 @@ Trial: [trials/practice.md](trials/practice.md)
 - [x] Long explanations are easy to read (live; test: contrast of at least 12 to 1)
 - [x] Works in a small window or with few colours (live: 50 by 16 and 30 by 10, and 16 colours and
   none)
+
+### Story #26: Show an animated opening screen
+
+- [x] The name builds up from scattered signs after a cable plugs in (live)
+- [x] Checking that Claude is ready is part of it (live, test)
+- [x] It is over in 2.6 seconds (live, test). If Claude has not answered by then, the app opens and
+  the check goes on behind it
+- [x] Any key skips it (test). Letters typed early still land in the topic box
+
+### Story #27: Animate waiting, reading and moving between screens
+
+- [x] Waiting shows a brain whose cells light up, or a row of cells in a small window (live, test)
+- [x] New text decodes, and any key shows it all at once (live, test)
+- [x] "Go deeper" dives and "Simpler version" rises (live, test)
+- [x] Changing screens and a right answer each have their own animation (live, test)
+- [x] Keys never lag: 40 letters typed while the brain moved took 10 ms each to show, 26 ms at the
+  slowest (live). Nothing typed is lost during an animation (test)
+- [x] F4 turns animation down or off, and the choice is remembered (live, test)

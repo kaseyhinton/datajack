@@ -11,7 +11,7 @@ use crate::teach::{Check, Explanation, Level, Verdict};
 pub fn steps(app: &App, doc: &mut Doc, e: &Explanation) {
     let p = &app.practice;
     let (mark, color) = (depth_mark(e.level), doc.theme.level(e.level));
-    doc.edged(mark, color, |doc| step_text(app, doc, e));
+    doc.new_text(|doc| doc.edged(mark, color, |doc| step_text(app, doc, e)));
     doc.blank();
     let mut row = Vec::new();
     let mut after = Vec::new();
@@ -97,7 +97,7 @@ pub fn quiz(app: &App, doc: &mut Doc) {
     progress(doc, "Question", quiz.at, quiz.questions.len());
     doc.blank();
     let bold = doc.theme.text().add_modifier(Modifier::BOLD);
-    doc.styled(&question.text, bold);
+    doc.new_text(|doc| doc.styled(&question.text, bold));
     doc.blank();
     if let Some(check) = quiz.check() {
         if !quiz.input.is_blank() {
@@ -105,7 +105,7 @@ pub fn quiz(app: &App, doc: &mut Doc) {
             doc.text(&quiz.input.text());
             doc.blank();
         }
-        feedback(doc, check);
+        doc.new_text(|doc| feedback(doc, check));
         doc.blank();
         let last = quiz.at + 1 == quiz.questions.len();
         let next = if last {
@@ -218,7 +218,7 @@ pub fn example(app: &App, doc: &mut Doc) {
     let x = &lesson.example;
     let (border, good) = (doc.theme.action(), doc.theme.good());
     if lesson.trying {
-        doc.card("Now you try", border, |doc| doc.text(&x.yours));
+        doc.new_text(|doc| doc.card("Now you try", border, |doc| doc.text(&x.yours)));
         doc.blank();
         doc.input(Act::Answer, None, "Your answer", &lesson.input, "");
         doc.buttons(&[
@@ -261,8 +261,11 @@ pub fn example(app: &App, doc: &mut Doc) {
         } else {
             doc.theme.text()
         };
-        doc.marked(&format!("{}. ", i + 1), good, &step.done, style);
-        doc.marked("   Why: ", good, &step.why, doc.theme.dim());
+        // The newest step comes last, so it is the one that decodes.
+        doc.new_text(|doc| {
+            doc.marked(&format!("{}. ", i + 1), good, &step.done, style);
+            doc.marked("   Why: ", good, &step.why, doc.theme.dim());
+        });
         doc.blank();
     }
     let mut row = Vec::new();

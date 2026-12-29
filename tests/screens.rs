@@ -234,6 +234,7 @@ fn the_level_is_remembered_but_going_deeper_does_not_change_it() {
             &[("FAKE_CLAUDE", "write")],
         );
         d.app = datajack::ui::App::new(claude, datajack::ui::Colors::Full, store.clone());
+        d.app.settings.motion = datajack::ui::Motion::Off;
         d
     };
     let mut d = open();

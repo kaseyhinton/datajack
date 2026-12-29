@@ -6,8 +6,10 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
 
-use super::app::{App, Goal, MENU, Screen};
+use super::app::{App, Goal, MENU, MOTION_KEY, Screen};
 use super::doc::clip;
+use super::motion::{self, Motion, Stage};
+use super::opening;
 use super::theme::Colors;
 use super::views;
 
@@ -16,6 +18,10 @@ const MAX_WIDTH: u16 = 92;
 
 pub fn draw(frame: &mut Frame, app: &mut App) {
     let area = frame.area();
+    if let Some(opening) = &app.opening {
+        opening::draw(frame, app, opening);
+        return;
+    }
     frame.render_widget(Block::new().style(app.theme.page()), area);
     if area.width < 24 || area.height < 6 {
         let note = Paragraph::new("Please make this window bigger.").style(app.theme.warn());
@@ -47,6 +53,21 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         for (y, mark) in [(1, "▔"), (area.height - 2, "▁")] {
             let rule = mark.repeat(area.width as usize);
             frame.render_widget(Paragraph::new(rule).style(color), bar(y));
+            if app.settings.motion == Motion::Full {
+                // A spark runs along the line, one way on top and the other way below.
+                let run = (app.born.elapsed().as_millis() / 24) as u16 % (area.width * 3);
+                for i in (0..6)
+                    .filter_map(|i| run.checked_sub(i))
+                    .filter(|i| *i < area.width)
+                {
+                    let x = if y == 1 {
+                        area.x + i
+                    } else {
+                        area.right() - 1 - i
+                    };
+                    frame.buffer_mut()[(x, area.y + y)].set_style(app.theme.text());
+                }
+            }
         }
     }
 
@@ -63,6 +84,27 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         .collect();
     frame.render_widget(Paragraph::new(lines), body);
     scroll_bar(frame, app, body);
+    if app.settings.motion == Motion::Full {
+        let row = |line: usize| line.saturating_sub(app.scroll).min(body.height as usize) as u16;
+        let (from, to) = (row(doc.fresh.start), row(doc.fresh.end));
+        let level = app.level_in_use();
+        // What the next effect starts from is the finished screen, never one part way.
+        let finished = frame.buffer_mut().clone();
+        if let Some(effect) = &app.effect
+            && let Some(t) = effect.at()
+        {
+            let mut stage = Stage {
+                buffer: frame.buffer_mut(),
+                body,
+                fresh: Rect::new(body.x, body.y + from, body.width, to - from),
+                theme: app.theme,
+                level: app.theme.level(level),
+                level_name: format!("LEVEL {}: {}", level.number(), level.name()),
+            };
+            motion::apply(effect.kind, t, effect.before.as_ref(), &mut stage);
+        }
+        app.drawn = Some(finished);
+    }
 }
 
 /// Sleeping brain cells beside the page, in windows wide enough to have margins.
@@ -71,13 +113,25 @@ fn margins(frame: &mut Frame, app: &App, left: u16, width: u16) {
     if app.theme.colors == Colors::None {
         return;
     }
-    let style = app.theme.faint();
+    let beat = match app.settings.motion {
+        Motion::Full => (app.born.elapsed().as_millis() / 600) as u16,
+        _ => 0,
+    };
     let buffer = frame.buffer_mut();
     for y in area.top() + 2..area.bottom().saturating_sub(2) {
         // Two columns beside the page stay empty, and one more for the scroll bar.
         let sides = (area.left()..left.saturating_sub(2)).chain(left + width + 3..area.right());
         for x in sides {
             if let Some(mark) = cell_mark(x, y) {
+                // Now and then one cell wakes for a moment.
+                let awake = beat > 0
+                    && matches!(mark, "●" | "•")
+                    && scatter(x.wrapping_add(beat.wrapping_mul(97)), y).is_multiple_of(24);
+                let style = if awake {
+                    app.theme.action()
+                } else {
+                    app.theme.faint()
+                };
                 buffer[(x, y)].set_symbol(mark).set_style(style);
             }
         }
@@ -162,16 +216,18 @@ fn header(app: &App, width: usize) -> Line<'static> {
             };
             spans.push(Span::styled(label, style));
         }
+        let motion = app.settings.motion.name();
+        spans.push(Span::raw(if short { " " } else { "  " }));
+        spans.push(Span::styled(format!("F{MOTION_KEY} "), app.theme.action()));
+        let label = if short { "Anim" } else { "Animation" };
+        spans.push(Span::styled(format!(" {label}: {motion}"), app.theme.dim()));
         spans
     };
     let size = |spans: &[Span]| spans.iter().map(Span::width).sum::<usize>();
     // With no room for every name, only the open screen's is shown.
     let open = MENU.iter().find(|m| m.3 == app.screen.home());
     let tiny = vec![
-        Span::styled(
-            format!("F1-F{} ", MENU[MENU.len() - 1].0),
-            app.theme.action(),
-        ),
+        Span::styled(format!("F1-F{MOTION_KEY} "), app.theme.action()),
         Span::styled(
             open.map_or(String::new(), |m| format!("[{}]", m.2)),
             app.theme.heading(),

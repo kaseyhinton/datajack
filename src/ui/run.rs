@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use ratatui::crossterm::event::{self, DisableBracketedPaste, EnableBracketedPaste};
 use ratatui::crossterm::execute;
+use ratatui::crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
 
 use super::{App, draw};
 
@@ -26,9 +27,13 @@ fn main_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> io::Resu
     let mut drawn = Instant::now();
     while !app.quit {
         stale |= app.catch_up();
+        stale |= app.settle();
         let due = app.next_frame().is_some_and(|gap| drawn.elapsed() >= gap);
         if stale || due {
+            // The terminal shows the frame in one go, so movement never tears.
+            execute!(io::stdout(), BeginSynchronizedUpdate)?;
             terminal.draw(|frame| draw(frame, app))?;
+            execute!(io::stdout(), EndSynchronizedUpdate)?;
             drawn = Instant::now();
             stale = false;
         }

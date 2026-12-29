@@ -4,7 +4,9 @@ use ratatui::style::Modifier;
 
 use super::app::{Act, App, Screen};
 use super::books::LibraryState;
+use super::brain;
 use super::doc::{Button, Doc};
+use super::motion::Motion;
 use super::practice_views;
 use crate::books::{LibraryProblem, MadeFrom, Summary, Trouble};
 use crate::claude::{Problem, Progress, Status, WebPage};
@@ -353,15 +355,17 @@ fn book_summary(app: &App, doc: &mut Doc, s: &Summary) {
     }
     doc.blank();
     let quiet = doc.theme.heading();
-    doc.styled("Short overview", quiet);
-    doc.text(&s.overview);
-    doc.blank();
-    doc.styled("Main ideas", quiet);
-    for idea in &s.ideas {
-        let bold = doc.theme.text().add_modifier(Modifier::BOLD);
-        doc.marked("■ ", doc.theme.good(), &idea.idea, bold);
-        doc.marked("  ", bold, &idea.detail, doc.theme.text());
-    }
+    doc.new_text(|doc| {
+        doc.styled("Short overview", quiet);
+        doc.text(&s.overview);
+        doc.blank();
+        doc.styled("Main ideas", quiet);
+        for idea in &s.ideas {
+            let bold = doc.theme.text().add_modifier(Modifier::BOLD);
+            doc.marked("■ ", doc.theme.good(), &idea.idea, bold);
+            doc.marked("  ", bold, &idea.detail, doc.theme.text());
+        }
+    });
     doc.blank();
     match &s.made_from {
         MadeFrom::Web(pages) => pages_used(app, doc, pages),
@@ -508,7 +512,34 @@ pub(super) fn waiting(app: &App, doc: &mut Doc, title: &str) {
     };
     let border = doc.theme.action();
     doc.card(title, border, |doc| {
-        let dots = ".".repeat(1 + (job.started.elapsed().as_millis() / 400 % 3) as usize);
+        let motion = app.settings.motion;
+        let time = job.started.elapsed().as_secs_f32();
+        let time = match motion {
+            Motion::Full => Some(time),
+            Motion::Less => Some(time * 0.35),
+            Motion::Off => None,
+        };
+        let color = doc
+            .theme
+            .level(app.level_in_use())
+            .add_modifier(Modifier::BOLD);
+        // Room for the whole picture, the words and the button, or just a strip.
+        if app.view.height >= brain::HEIGHT + 12 && doc.inner() >= brain::WIDTH {
+            let gap = " ".repeat((doc.inner() - brain::WIDTH) / 2);
+            for mut row in brain::picture(&doc.theme, color, time) {
+                row.insert(0, (gap.clone(), doc.theme.text()));
+                doc.push(row);
+            }
+        } else {
+            let width = doc.inner();
+            doc.push(brain::strip(&doc.theme, color, time, width));
+        }
+        doc.blank();
+        let dots = match motion {
+            Motion::Off => 3,
+            _ => 1 + (job.started.elapsed().as_millis() / 400 % 3) as usize,
+        };
+        let dots = ".".repeat(dots);
         doc.text(&format!("{doing}{dots}"));
         doc.note(&format!(
             "{seconds} second{}",

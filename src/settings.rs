@@ -6,11 +6,14 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use crate::teach::Level;
+use crate::ui::Motion;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Settings {
     /// The level the learner chose to be taught at.
     pub level: Level,
+    /// How much the learner wants to see moving.
+    pub motion: Motion,
 }
 
 /// The file the settings live in.
@@ -41,7 +44,11 @@ impl Store {
             .and_then(|n| u8::try_from(n).ok())
             .and_then(Level::from_number)
             .unwrap_or_default();
-        Settings { level }
+        let motion = saved["animation"]
+            .as_str()
+            .and_then(Motion::from_name)
+            .unwrap_or_default();
+        Settings { level, motion }
     }
 
     /// Saves the settings. A crash part way leaves the old file whole.
@@ -49,7 +56,11 @@ impl Store {
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let text = format!("{:#}\n", json!({ "level": settings.level.number() }));
+        let saved = json!({
+            "level": settings.level.number(),
+            "animation": settings.motion.name(),
+        });
+        let text = format!("{saved:#}\n");
         let part = self.path.with_extension("part");
         std::fs::write(&part, text)?;
         std::fs::rename(part, &self.path)
@@ -73,8 +84,10 @@ mod tests {
     fn remembers_the_level() {
         let s = store("remember");
         for level in Level::ALL {
-            s.save(&Settings { level }).unwrap();
-            assert_eq!(s.load().level, level);
+            for motion in Motion::ALL {
+                s.save(&Settings { level, motion }).unwrap();
+                assert_eq!(s.load(), Settings { level, motion });
+            }
         }
         clean(s);
     }
@@ -99,6 +112,15 @@ mod tests {
             std::fs::write(&s.path, text).unwrap();
             assert_eq!(s.load().level, Level::One, "{text:?}");
         }
+        // One bad setting does not lose the other.
+        std::fs::write(&s.path, r#"{"level":4,"animation":"loud"}"#).unwrap();
+        assert_eq!(
+            s.load(),
+            Settings {
+                level: Level::Four,
+                motion: Motion::Full
+            }
+        );
         clean(s);
     }
 }

@@ -2,6 +2,7 @@
 
 use super::app::{Act, App, Done, Goal, Screen};
 use super::input::TextInput;
+use super::motion::Kind;
 use super::picker::Picker;
 use crate::books::{
     BookFile, FileProblem, FileReader, Library, LibraryProblem, MadeFrom, Match, Summariser,
@@ -299,6 +300,7 @@ impl App {
                 self.books.matches.clear();
                 // A button that is always there, so the arrow keys scroll the summary.
                 self.point(Screen::Books, Act::GetSummary, Goal::Anchor);
+                self.animate(Screen::Books, Kind::Decode);
             }
             Shelf::Trouble(trouble) => {
                 if let Trouble::Claude(problem) = &trouble

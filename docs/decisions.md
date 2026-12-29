@@ -89,3 +89,15 @@ programs that use it get blocked. So:
 - **Claude says with each explanation whether there is something to solve.** That decides whether a
   worked example is offered.
 - **"I don't know" shows the full answer at once**, without asking Claude.
+
+## Movement (Stories #26 and #27)
+
+- **The effects are our own, not tachyonfx.** It was tried in a scratch project and works with this
+  version of ratatui. But it has no letter-by-letter decoding with noise and no dive between two
+  screens, so the main effects would have been our own code either way.
+- **Effects are drawn over a finished screen.** The app never waits for one, and any key ends it.
+- **Enter and the space bar only finish the decoding.** Otherwise a learner hurrying the text along
+  would press "Next step" without having read it. Every other key also does its usual job.
+- **"Less" leaves only the waiting picture, slowed down,** and a still opening. "Off" leaves nothing
+  moving and skips the opening.
+- **The opening never waits for Claude.** The three-second limit comes first.

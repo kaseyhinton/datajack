@@ -11,5 +11,6 @@ fn main() -> std::io::Result<()> {
     }
     let mut app = App::new(Claude::new(), Colors::detect(), Store::standard());
     app.check_claude();
+    app.open();
     run(app)
 }
