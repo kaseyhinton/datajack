@@ -169,6 +169,12 @@ fn write_answer(args: &[String], prompt: &str) {
             {"name":"Page one","url":"https://one.example/a"},
             {"name":"Page two","url":"https://two.example/b"},
             {"name":"Made up","url":"https://made-up.example/c"}]})
+    } else if shape.get("known").is_some() {
+        match std::env::var_os("FAKE_UNKNOWN_BOOK") {
+            Some(_) => serde_json::json!({"known":false,"overview":"","ideas":[]}),
+            None => serde_json::json!({"known":true,"overview":"As I remember it.","ideas":[
+                {"idea":"A remembered idea","detail":"The detail of it."}]}),
+        }
     } else if shape.get("overview").is_some() {
         // Repeats what it was given, so tests can see that nothing was left out.
         let (_, given) = prompt.split_once("your own.").unwrap();

@@ -22,13 +22,15 @@ fn main() {
         Some("one") => one(&args[1], args[2].parse().unwrap()),
         Some("practice") => practice(),
         Some("words") => words(),
+        Some("memory") => memory(),
+        Some("recall") => recall(&args[1..]),
         Some("notes") => notes(args[1].parse().unwrap()),
         Some("blocked") => blocked(),
         Some("browser") => {
             datajack::browser::open("https://www.nps.gov/articles/howglaciersmove.htm").unwrap()
         }
         _ => eprintln!(
-            "Trials: link, topics, levels, research, library, file <path>, one <topic> <level>, practice, words, books, notes <Gutenberg number>, blocked, browser"
+            "Trials: link, topics, levels, research, library, file <path>, one <topic> <level>, practice, words, memory, recall <Gutenberg number>..., books, notes <Gutenberg number>, blocked, browser"
         ),
     }
 }
@@ -531,5 +533,78 @@ fn words() {
         quizzer.check(&e, q, a, &Cancel::default(), &mut |_| {})
     })) {
         println!("\nshould be {want}: {answer}\n  {check:?}");
+    }
+}
+
+/// Quick summaries from memory: famous, less known, obscure and made-up books.
+fn memory() {
+    use datajack::books::Summariser;
+    let summariser = Summariser::new(Claude::new());
+    let books = [
+        ("Pride and Prejudice", "Jane Austen"),
+        ("The Time Machine", "H. G. Wells"),
+        ("The Moonstone", "Wilkie Collins"),
+        ("The Beetle", "Richard Marsh"),
+        ("Miss Cayley's Adventures", "Grant Allen"),
+        ("Three Weeks in a Dutch Attic", "Cornelia Pell Whitlow"),
+    ];
+    let results = side_by_side(&books, |(title, author)| {
+        let start = std::time::Instant::now();
+        let result = summariser.from_memory(title, author, &Cancel::default());
+        (result, start.elapsed().as_secs_f32())
+    });
+    let mut out = String::from("# Trial: quick summaries from memory\n");
+    for ((title, author), (result, took)) in books.iter().zip(results) {
+        writeln!(out, "\n## {title}, {author} ({took:.0} seconds)\n").unwrap();
+        match result {
+            Err(t) => writeln!(out, "No summary: {t:?}").unwrap(),
+            Ok(s) => {
+                writeln!(out, "{}\n", s.overview).unwrap();
+                for i in &s.ideas {
+                    writeln!(out, "- **{}** {}", i.idea, i.detail).unwrap();
+                }
+            }
+        }
+    }
+    save("memory", &out);
+}
+
+/// Quick summaries checked against the real text: which names in them are not in the book?
+fn recall(ids: &[String]) {
+    use datajack::books::{Library, Summariser};
+    let (library, summariser) = (Library::default(), Summariser::new(Claude::new()));
+    let books: Vec<(u32, &str, &str)> = ids
+        .chunks(3)
+        .map(|b| (b[0].parse().unwrap(), b[1].as_str(), b[2].as_str()))
+        .collect();
+    for ((id, title, author), result) in
+        books
+            .iter()
+            .zip(side_by_side(&books, |(id, title, author)| {
+                (
+                    library.text(*id),
+                    summariser.from_memory(title, author, &Cancel::default()),
+                )
+            }))
+    {
+        println!("\n=== {id} {title}, {author}");
+        match result {
+            (Ok(text), Ok(s)) => {
+                let text = text.to_lowercase();
+                let words: std::collections::BTreeSet<&str> = s
+                    .overview
+                    .split(|c: char| !c.is_alphanumeric())
+                    .filter(|w| w.len() > 3 && w.starts_with(char::is_uppercase))
+                    .collect();
+                let (there, missing): (Vec<&str>, Vec<&str>) = words
+                    .into_iter()
+                    .partition(|w| text.contains(&w.to_lowercase()));
+                println!(
+                    "in the book: {there:?}\nNOT in the book: {missing:?}\n{}",
+                    s.overview
+                );
+            }
+            (text, s) => println!("text: {:?}, summary: {:?}", text.map(|t| t.len()), s.err()),
+        }
     }
 }

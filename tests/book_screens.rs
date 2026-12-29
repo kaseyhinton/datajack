@@ -13,13 +13,20 @@ fn books(env: &[(&str, &str)]) -> Desk {
 }
 
 #[test]
-fn one_exact_match_is_summed_up_from_its_full_text() {
+fn a_full_read_uses_the_whole_text() {
     let mut d = books(&[("FAKE_DELAY", "200")]);
     d.typed("only one")
         .press(KeyCode::Tab)
         .typed("ann lone")
         .press(KeyCode::Enter);
     d.sees("Stop").wait();
+    d.sees("Quick summary").sees("not checked against the book");
+    d.sees("Full read").sees("much more of your Claude plan");
+    assert!(!d.app.busy(), "nothing is spent before the learner chooses");
+    d.press(KeyCode::Down)
+        .press(KeyCode::Enter)
+        .sees("Stop")
+        .wait();
     d.sees("ONLY ONE").sees("by Ann Lone");
     d.sees("Made from: the full text, from Project Gutenberg");
     d.sees("Short overview")
@@ -30,12 +37,57 @@ fn one_exact_match_is_summed_up_from_its_full_text() {
 }
 
 #[test]
+fn a_quick_summary_is_marked_and_the_whole_book_can_still_be_read() {
+    let mut d = books(&[]);
+    d.typed("only one").press(KeyCode::Enter).wait();
+    d.press(KeyCode::Enter).wait();
+    d.sees("Made from: Claude's memory, not checked against the book")
+        .sees("As I remember it.")
+        .sees_no("the full text, from");
+    // Get summary, Use my own file, Read the whole book.
+    d.press(KeyCode::Tab)
+        .press(KeyCode::Tab)
+        .sees("►[ Read the whole book ]");
+    d.press(KeyCode::Enter).wait();
+    d.sees("Made from: the full text, from Project Gutenberg")
+        .sees("The only story.")
+        .sees_no("Claude's memory")
+        .sees_no("Read the whole book");
+}
+
+#[test]
+fn a_book_claude_does_not_remember_is_not_guessed_at() {
+    let mut d = books(&[("FAKE_UNKNOWN_BOOK", "1")]);
+    d.typed("only one").press(KeyCode::Enter).wait();
+    d.press(KeyCode::Enter).wait();
+    d.sees("does not know this book well enough")
+        .sees("► Full read")
+        .sees_no("Try again");
+    d.press(KeyCode::Enter).wait().sees("The only story.");
+}
+
+#[test]
+fn the_learner_can_go_back_to_the_list_of_matches() {
+    let mut d = books(&[]);
+    d.typed("twice told").press(KeyCode::Enter).wait();
+    d.press(KeyCode::Enter).sees("Quick summary");
+    d.press(KeyCode::Tab)
+        .press(KeyCode::Tab)
+        .sees("►[ Pick another book ]");
+    d.press(KeyCode::Enter)
+        .sees("Pick your book")
+        .sees_no("Quick summary");
+}
+
+#[test]
 fn several_matches_are_offered_in_a_list() {
     let mut d = books(&[]);
     d.typed("twice told").press(KeyCode::Enter).wait();
     d.sees("Pick your book")
         .sees("by Nathaniel Hawthorne")
         .sees("by Bo Other, in French");
+    d.press(KeyCode::Down).press(KeyCode::Enter);
+    d.sees("Full read").sees_no("Pick your book");
     d.press(KeyCode::Down).press(KeyCode::Enter).wait();
     d.sees("TWICE TOLD AGAIN").sees("The second story.");
 }
@@ -46,6 +98,8 @@ fn a_match_without_text_leaves_the_others_to_pick_from() {
     d.typed("twice told")
         .press(KeyCode::Enter)
         .wait()
+        .press(KeyCode::Enter)
+        .press(KeyCode::Down)
         .press(KeyCode::Enter)
         .wait();
     d.sees("has no text of it")
@@ -99,7 +153,8 @@ fn an_unreachable_library_is_mentioned() {
 #[test]
 fn a_topic_and_a_book_can_be_written_at_the_same_time() {
     let mut d = books(&[("FAKE_DELAY", "300")]);
-    d.typed("only one").press(KeyCode::Enter);
+    d.typed("only one").press(KeyCode::Enter).wait();
+    d.press(KeyCode::Enter);
     d.press(KeyCode::F(1))
         .typed("topic")
         .press(KeyCode::Enter)
@@ -193,5 +248,7 @@ fn a_book_screen_still_works_in_a_small_window() {
     d.sees("► Twice Told")
         .press(KeyCode::Down)
         .sees("► Twice Told Again");
+    d.press(KeyCode::Enter).sees("► Quick summary");
+    d.press(KeyCode::Down).sees("► Full read");
     d.press(KeyCode::Enter).wait().sees("TWICE TOLD AGAIN");
 }

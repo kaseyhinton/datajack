@@ -147,6 +147,20 @@ Trial: [trials/books.md](trials/books.md)
 - [x] Says full text or web pages (live: The Time Machine and Project Hail Mary, test)
 - [x] Invites the learner's own file if there is no fair summary (test)
 
+Added later, at the learner's request (not in the plan): a quick summary of a classic.
+
+Trial: [trials/memory.md](trials/memory.md)
+
+- [x] For a classic, the learner picks a quick summary or a full read, and nothing is sent to Claude
+  before that (live, test)
+- [x] A quick summary says it is from Claude's memory and not checked (live: The Time Machine in
+  under 9 seconds, test)
+- [x] The whole book can still be read from there (live, test)
+- [x] A book Claude does not know well gets no summary (live: 8 of 8 little-known novels and a
+  made-up book were turned down, test)
+- Checked only in part: for two less famous novels, every name in the quick summary is in the real
+  book. The events were not checked line by line
+
 ### Story #17: Add your own book file
 
 - [x] Choose a file from the computer: from a list, or by typing, pasting or dragging (live, test;

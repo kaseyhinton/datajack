@@ -77,6 +77,12 @@ programs that use it get blocked. So:
   summary, rather than one with a hidden gap.
 - **A whole book uses a fair amount of the Claude plan.** Pride and Prejudice is nine parts.
   War and Peace is about 37.
+- **Classics can also be summed up from memory**, which the plan does not have. The learner asked
+  for it, because Claude already knows famous books and a full read is slow and uses more of the
+  plan. The app always asks which one, even for a single exact match, so a costly read is a choice.
+- **A summary from memory is always marked as not checked.** Claude is told to refuse a book it does
+  not know well, and to leave out what it is not sure of. It is offered only for books found in
+  Project Gutenberg, because there the full text is one step away.
 - **Summaries always use plain words**, whatever level the learner chose, as Story #15 asks.
 - **Summaries tell the ending**, because they cover the book from start to end.
 

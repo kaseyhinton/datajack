@@ -13,9 +13,18 @@ use crate::claude::{Claude, Problem, Progress, WebPage};
 /// What the learner asked for, kept so it can be tried again.
 #[derive(Clone)]
 enum Ask {
-    Find { title: String, author: String },
+    Find {
+        title: String,
+        author: String,
+    },
+    /// Read all of this book.
     Take(Match),
-    Web { title: String, author: String },
+    /// Sum this book up from memory.
+    Quick(Match),
+    Web {
+        title: String,
+        author: String,
+    },
     Text(ReadyText),
 }
 
@@ -40,6 +49,8 @@ impl From<BookFile> for ReadyText {
 /// What came of asking for a book.
 pub enum Shelf {
     Matches(Vec<Match>),
+    /// The one book that was asked for.
+    Found(Match),
     Summed(Box<Summary>, LibraryState),
     Trouble(Trouble),
 }
@@ -58,6 +69,8 @@ pub struct Books {
     pub asked: String,
     ask: Option<Ask>,
     pub matches: Vec<Match>,
+    /// The classic the learner settled on, to be summed up quickly or read in full.
+    pub chosen: Option<Match>,
     pub summary: Option<Summary>,
     pub library: LibraryState,
     pub trouble: Option<Trouble>,
@@ -77,6 +90,7 @@ impl Books {
             asked: String::new(),
             ask: None,
             matches: Vec::new(),
+            chosen: None,
             summary: None,
             library: LibraryState::Fine,
             trouble: None,
@@ -94,6 +108,22 @@ impl Books {
             Some(MadeFrom::Web(pages)) => pages,
             _ => &[],
         }
+    }
+
+    /// Whether the learner is choosing between a quick summary and a full read.
+    pub fn offers_both(&self) -> bool {
+        self.chosen.is_some() && self.summary.is_none()
+    }
+
+    /// Whether the open summary could be made again from the book itself.
+    pub fn can_read_in_full(&self) -> bool {
+        let from = self.summary.as_ref().map(|s| &s.made_from);
+        self.chosen.is_some() && from == Some(&MadeFrom::Memory)
+    }
+
+    /// Whether trying the same again could help.
+    pub fn can_retry(&self) -> bool {
+        !matches!(self.trouble, None | Some(Trouble::NotRemembered))
     }
 
     /// Whether adding a file is the best next step.
@@ -119,15 +149,25 @@ impl App {
         if b.needs_a_file() {
             acts.push(Act::OwnFile);
         }
-        if b.trouble.is_some() {
+        if b.can_retry() {
             acts.push(Act::Retry);
         }
-        acts.extend((0..b.matches.len()).map(Act::Book));
+        if b.offers_both() {
+            acts.extend([Act::QuickSummary, Act::FullRead]);
+            if !b.matches.is_empty() {
+                acts.push(Act::OtherBook);
+            }
+        } else {
+            acts.extend((0..b.matches.len()).map(Act::Book));
+        }
+        if b.can_read_in_full() {
+            acts.push(Act::FullRead);
+        }
         let from_library = b
             .summary
             .as_ref()
-            .is_some_and(|s| s.made_from == MadeFrom::Library);
-        if !b.matches.is_empty() || from_library {
+            .is_some_and(|s| matches!(s.made_from, MadeFrom::Library | MadeFrom::Memory));
+        if !b.matches.is_empty() || b.offers_both() || from_library {
             acts.push(Act::LookOnWeb);
         }
         acts.extend((0..b.pages().len()).map(Act::Page));
@@ -156,8 +196,21 @@ impl App {
             }
             Act::Book(i) => {
                 if let Some(book) = self.books.matches.get(i).cloned() {
-                    self.ask_for_book(Ask::Take(book));
+                    self.choose_book(book);
                 }
+            }
+            Act::QuickSummary | Act::FullRead => {
+                if let Some(book) = self.books.chosen.clone() {
+                    self.ask_for_book(match act {
+                        Act::QuickSummary => Ask::Quick(book),
+                        _ => Ask::Take(book),
+                    });
+                }
+            }
+            Act::OtherBook => {
+                self.books.chosen = None;
+                self.books.trouble = None;
+                self.point(Screen::Books, Act::Book(0), Goal::Anchor);
             }
             Act::LookOnWeb => {
                 let title = self.books.title.text().trim().to_string();
@@ -217,18 +270,26 @@ impl App {
         self.set_focus(Act::BookTitle);
     }
 
+    /// Settles on a classic. Nothing is sent to Claude until the learner says how to sum it up.
+    fn choose_book(&mut self, book: Match) {
+        self.books.trouble = None;
+        self.books.chosen = Some(book);
+        self.point(Screen::Books, Act::QuickSummary, Goal::Anchor);
+    }
+
     fn ask_for_book(&mut self, ask: Ask) {
         let b = &mut self.books;
         b.summary = None;
         b.trouble = None;
         b.library = LibraryState::Fine;
         // The matches stay while one of them is being read, so the learner can come back.
-        if !matches!(ask, Ask::Take(_)) {
+        if !matches!(ask, Ask::Take(_) | Ask::Quick(_)) {
             b.matches.clear();
+            b.chosen = None;
         }
         b.asked = match &ask {
             Ask::Find { title, .. } | Ask::Web { title, .. } => title.clone(),
-            Ask::Take(book) => book.title.clone(),
+            Ask::Take(book) | Ask::Quick(book) => book.title.clone(),
             Ask::Text(text) => text.title.clone(),
         };
         b.ask = Some(ask.clone());
@@ -247,10 +308,12 @@ impl App {
             };
             let (result, state) = match &ask {
                 Ask::Find { title, author } => match library.search(title, author) {
-                    Ok(found) => match found.as_slice() {
-                        [only] if only.exact => (from_library(only, on), LibraryState::Fine),
-                        _ => return Done::Shelf(Shelf::Matches(found)),
-                    },
+                    Ok(found) => {
+                        return Done::Shelf(match found.as_slice() {
+                            [only] if only.exact => Shelf::Found(only.clone()),
+                            _ => Shelf::Matches(found),
+                        });
+                    }
                     Err(why) => {
                         let state = match why {
                             LibraryProblem::NoMatch => LibraryState::Fine,
@@ -260,6 +323,10 @@ impl App {
                     }
                 },
                 Ask::Take(book) => (from_library(book, on), LibraryState::Fine),
+                Ask::Quick(book) => (
+                    summariser.from_memory(&book.title, &book.author, cancel),
+                    LibraryState::Fine,
+                ),
                 Ask::Web { title, author } => (
                     summariser.from_web(title, author, cancel, on),
                     LibraryState::Fine,
@@ -281,6 +348,7 @@ impl App {
             match &self.books.ask {
                 Some(Ask::Find { .. }) => "Looking in Project Gutenberg",
                 Some(Ask::Take(_)) => "Fetching the book from Project Gutenberg",
+                Some(Ask::Quick(_)) => "Writing down what Claude remembers",
                 Some(Ask::Text(_)) => "Reading your book",
                 _ => "Getting ready to search the web",
             },
@@ -294,6 +362,7 @@ impl App {
                 self.books.matches = found;
                 self.point(Screen::Books, Act::Book(0), Goal::Anchor);
             }
+            Shelf::Found(book) => self.choose_book(book),
             Shelf::Summed(summary, library) => {
                 self.books.summary = Some(*summary);
                 self.books.library = library;
@@ -308,8 +377,16 @@ impl App {
                 {
                     return;
                 }
+                // With no text to read, another edition from the list may have one.
+                if trouble == Trouble::Library(LibraryProblem::NoMatch)
+                    && !self.books.matches.is_empty()
+                {
+                    self.books.chosen = None;
+                }
                 self.books.trouble = Some(trouble);
-                let next = if self.books.needs_a_file() {
+                let next = if !self.books.can_retry() {
+                    Act::FullRead
+                } else if self.books.needs_a_file() {
                     Act::OwnFile
                 } else {
                     Act::Retry

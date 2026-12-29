@@ -8,7 +8,7 @@ use super::brain;
 use super::doc::{Button, Doc};
 use super::motion::Motion;
 use super::practice_views;
-use crate::books::{LibraryProblem, MadeFrom, Summary, Trouble};
+use crate::books::{LibraryProblem, MadeFrom, Match, Summary, Trouble};
 use crate::claude::{Problem, Progress, Status, WebPage};
 use crate::teach::{Explanation, Level, Research};
 
@@ -299,7 +299,9 @@ fn books(app: &App, doc: &mut Doc) {
         book_trouble(app, doc, trouble);
         doc.blank();
     }
-    if !b.matches.is_empty() {
+    if let Some(book) = b.chosen.as_ref().filter(|_| b.offers_both()) {
+        quick_or_full(app, doc, book);
+    } else if !b.matches.is_empty() {
         let count = b.matches.len();
         let title = if count == 1 {
             "Is this your book?"
@@ -330,8 +332,37 @@ fn books(app: &App, doc: &mut Doc) {
     } else if let Some(summary) = &b.summary {
         book_summary(app, doc, summary);
     } else if b.trouble.is_none() {
-        doc.note("Classic books are read in full, for free, from Project Gutenberg. For newer books, DataJack uses what the web says about them, or a file you add.");
+        doc.note("Classic books come free from Project Gutenberg, and you choose between a quick summary and a full read. For newer books, DataJack uses what the web says about them, or a file you add.");
     }
+}
+
+/// Lets the learner weigh speed against accuracy before anything is sent to Claude.
+fn quick_or_full(app: &App, doc: &mut Doc, book: &Match) {
+    let border = doc.theme.action();
+    doc.card("How should it be summed up?", border, |doc| {
+        let bold = doc.theme.text().add_modifier(Modifier::BOLD);
+        doc.styled(&book.title, bold);
+        doc.note(&format!("by {}", book.author));
+        doc.blank();
+        doc.item(
+            Act::QuickSummary,
+            "Quick summary",
+            "From what Claude remembers. Fast, but not checked against the book.",
+            doc.theme.text(),
+        );
+        doc.item(
+            Act::FullRead,
+            "Full read",
+            "Claude reads all of it first. Slower, and uses much more of your Claude plan.",
+            doc.theme.text(),
+        );
+        let mut row = Vec::new();
+        if !app.books.matches.is_empty() {
+            row.push(button(app, Act::OtherBook, "Pick another book"));
+        }
+        row.push(button(app, Act::LookOnWeb, "Look on the web instead"));
+        doc.buttons(&row);
+    });
 }
 
 fn book_summary(app: &App, doc: &mut Doc, s: &Summary) {
@@ -343,6 +374,13 @@ fn book_summary(app: &App, doc: &mut Doc, s: &Summary) {
     match &s.made_from {
         MadeFrom::Library => doc.styled("Made from: the full text, from Project Gutenberg", good),
         MadeFrom::File => doc.styled("Made from: the full text, from your own file", good),
+        MadeFrom::Memory => {
+            doc.styled(
+                "Made from: Claude's memory, not checked against the book",
+                warn,
+            );
+            doc.note("It may leave things out or get details wrong.");
+        }
         MadeFrom::Web(_) => {
             doc.styled(
                 "Made from: web pages about the book, not the book itself",
@@ -373,6 +411,13 @@ fn book_summary(app: &App, doc: &mut Doc, s: &Summary) {
             doc.note("Not the book you meant?");
             doc.buttons(&[button(app, Act::LookOnWeb, "Look on the web instead")]);
         }
+        MadeFrom::Memory => {
+            doc.note("Want it checked against the book, or not the book you meant?");
+            doc.buttons(&[
+                button(app, Act::FullRead, "Read the whole book"),
+                button(app, Act::LookOnWeb, "Look on the web instead"),
+            ]);
+        }
         MadeFrom::File => {}
     }
 }
@@ -396,12 +441,19 @@ fn book_trouble(app: &App, doc: &mut Doc, trouble: &Trouble) {
             "The book could not be fetched from Project Gutenberg.".into(),
             "Try again in a minute, or add your own file.".into(),
         ),
+        Trouble::NotRemembered => (
+            "Claude does not know this book well enough to sum it up from memory.".into(),
+            "Choose a full read below, and Claude will read the book itself.".into(),
+        ),
         Trouble::File(problem) => (problem.message().into(), "Choose another file.".into()),
     };
     let border = doc.theme.warn();
     doc.card("No summary yet", border, |doc| {
         doc.text(&what);
         doc.text(&next);
+        if !app.books.can_retry() {
+            return;
+        }
         doc.blank();
         let mut row = vec![button(app, Act::Retry, "Try again")];
         if app.books.needs_a_file() {

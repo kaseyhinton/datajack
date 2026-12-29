@@ -79,6 +79,12 @@ pub enum Act {
     OwnFile,
     /// Take the book with this place in the list of matches.
     Book(usize),
+    /// Sum the chosen book up from memory.
+    QuickSummary,
+    /// Have Claude read all of the chosen book.
+    FullRead,
+    /// Back to the list of matches.
+    OtherBook,
     /// Not one of these: look on the web.
     LookOnWeb,
     /// The box for a file's place on this computer.
@@ -122,7 +128,13 @@ impl Act {
     pub fn is_item(self) -> bool {
         matches!(
             self,
-            Act::Pick(_) | Act::Page(_) | Act::Book(_) | Act::Entry(_) | Act::ReadAgain(_)
+            Act::Pick(_)
+                | Act::Page(_)
+                | Act::Book(_)
+                | Act::QuickSummary
+                | Act::FullRead
+                | Act::Entry(_)
+                | Act::ReadAgain(_)
         )
     }
 }
@@ -592,6 +604,9 @@ impl App {
             | Act::GetSummary
             | Act::OwnFile
             | Act::Book(_)
+            | Act::QuickSummary
+            | Act::FullRead
+            | Act::OtherBook
             | Act::LookOnWeb
             | Act::FilePath
             | Act::SumUpFile

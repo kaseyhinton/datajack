@@ -22,7 +22,8 @@ The first start takes a few minutes while it builds. After that you can also run
 - A modern terminal, such as Windows Terminal, about 100 columns by 36 rows. Smaller works too.
 
 Everything DataJack asks Claude counts towards your Claude plan's limits. A whole book uses much
-more than a topic does.
+more than a topic does. For a classic you can choose a quick summary instead. It is written from what
+Claude remembers, so it is fast, but it is not checked against the book.
 
 ## Keys
 

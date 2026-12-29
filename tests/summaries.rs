@@ -104,6 +104,18 @@ fn a_summary_from_the_web_keeps_the_pages_that_opened() {
 }
 
 #[test]
+fn a_quick_summary_says_it_came_from_memory_or_that_the_book_is_not_known() {
+    let quick = |env| summariser(env).from_memory("A Book", "Someone", &Cancel::default());
+    let summary = quick(&[]).unwrap();
+    assert_eq!(summary.made_from, MadeFrom::Memory);
+    assert_eq!(summary.overview, "As I remember it.");
+    assert_eq!(
+        quick(&[("FAKE_UNKNOWN_BOOK", "1")]),
+        Err(Trouble::NotRemembered)
+    );
+}
+
+#[test]
 fn the_overview_takes_under_five_minutes() {
     let text = "One two three four five six seven eight nine ten. ".repeat(300);
     let (summary, _) = sum_up(&text, &[]);

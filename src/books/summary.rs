@@ -20,6 +20,8 @@ pub enum MadeFrom {
     File,
     /// Web pages about the book. The book itself was not read.
     Web(Vec<WebPage>),
+    /// What Claude remembers of the book. Nothing was read or checked.
+    Memory,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +51,8 @@ pub enum Trouble {
     TooLittle,
     /// The web could not be reached.
     NoWeb,
+    /// Claude does not know the book well enough to sum it up from memory.
+    NotRemembered,
 }
 
 impl From<Problem> for Trouble {
@@ -103,8 +107,15 @@ pub struct Summariser {
 
 #[derive(Deserialize)]
 struct Draft {
+    /// Only asked for when there is nothing to read.
+    #[serde(default = "yes")]
+    known: bool,
     overview: String,
     ideas: Vec<Idea>,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// What the web says about a book.
@@ -181,6 +192,19 @@ impl Summariser {
             made_from,
             cancel,
         )
+    }
+
+    /// Sums up a well-known book from what Claude remembers. Quick, but nothing is checked.
+    pub fn from_memory(
+        &self,
+        title: &str,
+        author: &str,
+        cancel: &Cancel,
+    ) -> Result<Summary, Trouble> {
+        let material = "There is no text to read. Write from what you remember of this book.
+- Set \"known\" to false, and leave the rest empty, if you do not know this very book well, from its start to its end. Knowing the author, the title or the subject is not enough. Never guess at what the book is likely to say.
+- Leave out any name, event or detail that you are not sure of. A shorter overview is better than a wrong one.";
+        self.write(title, Some(author), material, MadeFrom::Memory, cancel)
     }
 
     /// Gathers free information about a book from the web, with the pages it came from.
@@ -349,6 +373,12 @@ Set \"enough\" to false if you cannot find the book, if you cannot tell which bo
         cancel: &Cancel,
     ) -> Result<Summary, Trouble> {
         let by = author.map_or(String::new(), |a| format!(" by {a}"));
+        let from_memory = made_from == MadeFrom::Memory;
+        let rule = if from_memory {
+            "- Do not add praise or opinions of your own."
+        } else {
+            "- Use only the material below. Do not add facts, praise or opinions of your own."
+        };
         let prompt = format!(
             "Write a short summary of the book \"{title}\"{by} for someone who has not read it.
 
@@ -356,13 +386,16 @@ How to write it:
 - \"overview\": 250 to 400 words, in short paragraphs with an empty line between them. Say what the book is about, then take the reader through it from start to end. Give the last third of the book its fair share, and say how it ends or what it concludes.
 - \"ideas\": the 5 to 8 main ideas of the book, most important first. For a story, these are its themes and what it shows about them. \"idea\" is the idea in at most ten words. \"detail\" is one or two sentences on what the book says about it.
 - Use plain, everyday words and short sentences. If you must use a special word, or a term the book invents, say what it means the first time.
-- Use only the material below. Do not add facts, praise or opinions of your own.
+{rule}
 
 {material}"
         );
-        let request = Request::new(prompt).schema(schema());
+        let request = Request::new(prompt).schema(schema(from_memory));
         let mut reply = self.claude.ask(&request, cancel, &mut |_| {})?;
         let draft: Draft = shaped(&mut reply)?;
+        if !draft.known {
+            return Err(Trouble::NotRemembered);
+        }
         let overview = keep_sentences(&tidy(&draft.overview), MAX_OVERVIEW);
         let ideas: Vec<Idea> = draft
             .ideas
@@ -387,8 +420,8 @@ How to write it:
     }
 }
 
-fn schema() -> Value {
-    json!({
+fn schema(from_memory: bool) -> Value {
+    let mut schema = json!({
         "type": "object",
         "properties": {
             "overview": {"type": "string"},
@@ -405,7 +438,12 @@ fn schema() -> Value {
             }
         },
         "required": ["overview", "ideas"]
-    })
+    });
+    if from_memory {
+        schema["properties"]["known"] = json!({"type": "boolean", "description": "Whether you know this very book well, from start to end"});
+        schema["required"] = json!(["known", "overview", "ideas"]);
+    }
+    schema
 }
 
 /// Cuts a book into even parts of at most `max` letters, between paragraphs where it can.
