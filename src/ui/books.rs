@@ -245,22 +245,19 @@ impl App {
                 summariser.from_text(&book.title, Some(&book.author), &text, from, cancel, on)
             };
             let (result, state) = match &ask {
-                Ask::Find { title, author } => {
-                    on(Progress::Doing("Looking in Project Gutenberg"));
-                    match library.search(title, author) {
-                        Ok(found) => match found.as_slice() {
-                            [only] if only.exact => (from_library(only, on), LibraryState::Fine),
-                            _ => return Done::Shelf(Shelf::Matches(found)),
-                        },
-                        Err(why) => {
-                            let state = match why {
-                                LibraryProblem::NoMatch => LibraryState::Fine,
-                                LibraryProblem::Unreachable => LibraryState::Unreachable,
-                            };
-                            (summariser.from_web(title, author, cancel, on), state)
-                        }
+                Ask::Find { title, author } => match library.search(title, author) {
+                    Ok(found) => match found.as_slice() {
+                        [only] if only.exact => (from_library(only, on), LibraryState::Fine),
+                        _ => return Done::Shelf(Shelf::Matches(found)),
+                    },
+                    Err(why) => {
+                        let state = match why {
+                            LibraryProblem::NoMatch => LibraryState::Fine,
+                            LibraryProblem::Unreachable => LibraryState::Unreachable,
+                        };
+                        (summariser.from_web(title, author, cancel, on), state)
                     }
-                }
+                },
                 Ask::Take(book) => (from_library(book, on), LibraryState::Fine),
                 Ask::Web { title, author } => (
                     summariser.from_web(title, author, cancel, on),
@@ -278,6 +275,15 @@ impl App {
                 Err(trouble) => Shelf::Trouble(trouble),
             })
         });
+        self.doing(
+            Screen::Books,
+            match &self.books.ask {
+                Some(Ask::Find { .. }) => "Looking in Project Gutenberg",
+                Some(Ask::Take(_)) => "Fetching the book from Project Gutenberg",
+                Some(Ask::Text(_)) => "Reading your book",
+                _ => "Getting ready to search the web",
+            },
+        );
         self.point(Screen::Books, Act::Stop, Goal::Anchor);
     }
 
@@ -318,10 +324,10 @@ impl App {
             return;
         };
         self.books.file_problem = None;
-        self.start(Some(Screen::AddFile), move |cancel, on| {
-            on(Progress::Doing("Reading the file"));
+        self.start(Some(Screen::AddFile), move |cancel, _| {
             Done::FileRead(reader.read(&path, cancel))
         });
+        self.doing(Screen::AddFile, "Reading the file");
         self.point(Screen::AddFile, Act::Stop, Goal::Focus);
     }
 

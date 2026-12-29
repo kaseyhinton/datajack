@@ -21,13 +21,14 @@ fn main() {
         Some("books") => books(),
         Some("one") => one(&args[1], args[2].parse().unwrap()),
         Some("practice") => practice(),
+        Some("words") => words(),
         Some("notes") => notes(args[1].parse().unwrap()),
         Some("blocked") => blocked(),
         Some("browser") => {
             datajack::browser::open("https://www.nps.gov/articles/howglaciersmove.htm").unwrap()
         }
         _ => eprintln!(
-            "Trials: link, topics, levels, research, library, file <path>, one <topic> <level>, practice, books, notes <Gutenberg number>, blocked, browser"
+            "Trials: link, topics, levels, research, library, file <path>, one <topic> <level>, practice, words, books, notes <Gutenberg number>, blocked, browser"
         ),
     }
 }
@@ -460,5 +461,75 @@ fn one(topic: &str, level: u8) {
             result.2.len(),
             result.2.last()
         );
+    }
+}
+
+/// Right answers in loose everyday words, and wrong ones that sound right, for Story 21.
+fn words() {
+    use datajack::teach::{Question, Quizzer, Step};
+    let step = |title: &str, text: &str| Step {
+        title: title.into(),
+        text: text.into(),
+    };
+    let e = Explanation {
+        level: Level::One,
+        title: "Why the sky is blue".into(),
+        meaning: None,
+        steps: vec![
+            step(
+                "Sunlight is many colors",
+                "Light travels as tiny waves. Each color has its own wavelength, the distance from one wave to the next. Red waves are long; blue are short.",
+            ),
+            step(
+                "Air scatters blue most",
+                "Air is made of molecules. Some sunlight hitting them scatters, meaning it bounces off in all directions. Short waves scatter much more than long ones, so blue reaches your eyes from everywhere.",
+            ),
+        ],
+        has_example: false,
+        research: Research::NoWeb,
+    };
+    let waves = Question {
+        text: "How do red and blue light differ as waves?".into(),
+        answer: "Red waves are long and blue waves are short.".into(),
+        step: 0,
+    };
+    let blue = Question { text: "Why does blue light reach your eyes from all over the sky?".into(), answer: "Its short waves scatter off air molecules in all directions much more than long waves do.".into(), step: 1 };
+    let quizzer = Quizzer::new(Claude::new());
+    let tries = [
+        (
+            "right",
+            &waves,
+            "reds r stretched out, blues all squished up",
+        ),
+        (
+            "right",
+            &blue,
+            "cos the air pings the short bluey waves around everywhere, way more then the long ones",
+        ),
+        (
+            "right",
+            &blue,
+            "it gets bounced about by the bits in the air more than the other colours",
+        ),
+        (
+            "not right",
+            &waves,
+            "red waves are short and blue waves are long",
+        ),
+        (
+            "not right",
+            &blue,
+            "because the sky reflects the blue of the ocean",
+        ),
+        (
+            "not right",
+            &blue,
+            "blue light is stronger so it shines through the air better",
+        ),
+    ];
+    for ((want, _, answer), check) in tries.iter().zip(side_by_side(&tries, |(_, q, a)| {
+        quizzer.check(&e, q, a, &Cancel::default(), &mut |_| {})
+    })) {
+        println!("\nshould be {want}: {answer}\n  {check:?}");
     }
 }

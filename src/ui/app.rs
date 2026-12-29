@@ -9,11 +9,12 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModif
 
 use super::books::{Books, ReadyText, Shelf};
 use super::input::TextInput;
+use super::practice::Practice;
 use super::theme::{Colors, Theme};
 use crate::books::{BookFile, FileProblem};
 use crate::claude::{Cancel, Claude, Problem, Progress, Status, WebPage};
 use crate::settings::{Settings, Store};
-use crate::teach::{Explainer, Explanation, Level};
+use crate::teach::{Check, Example, Explainer, Explanation, Level, Question};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Screen {
@@ -25,6 +26,21 @@ pub enum Screen {
     AddFile,
     /// Choosing a level.
     Levels,
+    /// Quick questions about the open topic.
+    Quiz,
+    /// A worked example for the open topic.
+    Example,
+}
+
+impl Screen {
+    /// The screen in the menu that this one belongs to.
+    pub fn home(self) -> Screen {
+        match self {
+            Screen::Quiz | Screen::Example => Screen::Learn,
+            Screen::AddFile => Screen::Books,
+            other => other,
+        }
+    }
 }
 
 /// The main menu: key, full name, short name, screen.
@@ -65,6 +81,26 @@ pub enum Act {
     Cancel,
     /// Open this folder, or take this file.
     Entry(usize),
+    /// One step back or on, in an explanation or a worked example.
+    Back,
+    Next,
+    /// Between one step at a time and the whole explanation.
+    ReadMode,
+    Questions,
+    Example,
+    /// The box for an answer.
+    Answer,
+    CheckAnswer,
+    DontKnow,
+    NextQuestion,
+    /// Open the step with this place again.
+    ReadAgain(usize),
+    /// The same questions once more.
+    Again,
+    Compare,
+    LookBack,
+    /// Back to the explanation.
+    Leave,
 }
 
 impl Act {
@@ -72,7 +108,7 @@ impl Act {
     pub fn is_input(self) -> bool {
         matches!(
             self,
-            Act::Topic | Act::BookTitle | Act::BookAuthor | Act::FilePath
+            Act::Topic | Act::BookTitle | Act::BookAuthor | Act::FilePath | Act::Answer
         )
     }
 
@@ -80,7 +116,7 @@ impl Act {
     pub fn is_item(self) -> bool {
         matches!(
             self,
-            Act::Pick(_) | Act::Page(_) | Act::Book(_) | Act::Entry(_)
+            Act::Pick(_) | Act::Page(_) | Act::Book(_) | Act::Entry(_) | Act::ReadAgain(_)
         )
     }
 }
@@ -98,6 +134,9 @@ pub struct Job {
 pub(super) enum Done {
     Checked(Status),
     Explained(Result<Explanation, Problem>),
+    Questions(Result<Vec<Question>, Problem>),
+    Answer(Result<Check, Problem>),
+    Example(Result<Option<Example>, Problem>),
     Shelf(Shelf),
     FileRead(Result<BookFile, FileProblem>),
 }
@@ -161,6 +200,7 @@ pub struct App {
     shown: Level,
     pub problem: Option<Problem>,
     pub books: Books,
+    pub practice: Practice,
     /// What the last look for Claude found.
     pub status: Status,
     /// How many times the learner chose "Check again".
@@ -201,6 +241,7 @@ impl App {
             shown: Level::One,
             problem: None,
             books: Books::new(claude.clone()),
+            practice: Practice::new(claude.clone()),
             status: Status::Ready,
             checks: 0,
             browser: crate::browser::open,
@@ -259,6 +300,8 @@ impl App {
             Screen::Setup => acts.push(Act::CheckAgain),
             Screen::Books => self.book_actions(&mut acts),
             Screen::AddFile => self.file_actions(&mut acts),
+            Screen::Quiz => self.quiz_actions(&mut acts),
+            Screen::Example => self.lesson_actions(&mut acts),
             Screen::Learn => {
                 acts.extend([Act::Topic, Act::Explain]);
                 if self.waiting_on(screen).is_some() {
@@ -274,6 +317,7 @@ impl App {
                         if e.level.deeper().is_some() {
                             acts.push(Act::Deeper);
                         }
+                        self.reading_actions(e, &mut acts);
                         acts.extend((0..e.research.pages().len()).map(Act::Page));
                     }
                 }
@@ -289,6 +333,13 @@ impl App {
             Act::CheckAgain => Some('c'),
             Act::Topic | Act::BookTitle => Some('n'),
             Act::OwnFile => Some('f'),
+            Act::Next | Act::NextQuestion => Some('→'),
+            Act::Back => Some('←'),
+            Act::ReadMode => Some('a'),
+            Act::Example => Some('e'),
+            Act::Questions => Some('q'),
+            Act::Leave => Some('b'),
+            Act::LookBack => Some('l'),
             Act::LookOnWeb => Some('w'),
             Act::SumUpFile => Some('u'),
             Act::Deeper => Some('d'),
@@ -325,6 +376,7 @@ impl App {
             Act::BookTitle => Some(&mut self.books.title),
             Act::BookAuthor => Some(&mut self.books.author),
             Act::FilePath => Some(&mut self.books.picker.path),
+            Act::Answer => self.answer_box(),
             _ => None,
         }
     }
@@ -352,10 +404,13 @@ impl App {
                     if input.key(key) {
                         self.goal = Goal::Focus;
                     }
-                } else if let KeyCode::Char(c) = key.code
-                    && !ctrl
-                {
-                    let c = c.to_ascii_lowercase();
+                } else if !ctrl {
+                    let c = match key.code {
+                        KeyCode::Char(c) => c.to_ascii_lowercase(),
+                        KeyCode::Right => '→',
+                        KeyCode::Left => '←',
+                        _ => return,
+                    };
                     let hit = self
                         .actions()
                         .into_iter()
@@ -406,6 +461,7 @@ impl App {
             match self.screen {
                 Screen::Levels => self.go(Screen::Learn),
                 Screen::AddFile => self.go(Screen::Books),
+                Screen::Quiz | Screen::Example => self.go(Screen::Learn),
                 _ => {}
             }
         }
@@ -425,10 +481,12 @@ impl App {
                 } else {
                     self.asked = self.topic.text().trim().to_string();
                     self.versions.clear();
+                    self.reset_practice();
                     self.explain(self.settings.level);
                 }
             }
             Act::Retry if self.screen == Screen::Books => self.retry_book(),
+            Act::Retry if self.screen != Screen::Learn => self.retry_practice(),
             Act::Retry => self.explain(self.asked_level),
             Act::CheckAgain => {
                 self.checks += 1;
@@ -453,7 +511,9 @@ impl App {
             }
             Act::Stop => {
                 self.stop_job(Some(self.screen));
-                if self.screen != Screen::Learn {
+                if matches!(self.screen, Screen::Quiz | Screen::Example) {
+                    self.practice_stopped();
+                } else if self.screen != Screen::Learn {
                     self.book_stopped();
                 } else if self.explanation().is_some() {
                     // Stopped on the way to another level: the open one is still here.
@@ -464,7 +524,17 @@ impl App {
                     self.set_focus(Act::Topic);
                 }
             }
-            _ => self.run_book(act),
+            Act::BookTitle
+            | Act::BookAuthor
+            | Act::GetSummary
+            | Act::OwnFile
+            | Act::Book(_)
+            | Act::LookOnWeb
+            | Act::FilePath
+            | Act::SumUpFile
+            | Act::Cancel
+            | Act::Entry(_) => self.run_book(act),
+            _ => self.run_practice(act),
         }
         self.fix_focus();
     }
@@ -522,7 +592,14 @@ impl App {
             _ => acts[0],
         };
         let place = match self.left.remove(&screen) {
-            Some(place) if screen != Screen::Levels && acts.contains(&place.focus) => place,
+            // Whoever left through a "back" button does not want it first on their return.
+            Some(place)
+                if screen != Screen::Levels
+                    && place.focus != Act::Leave
+                    && acts.contains(&place.focus) =>
+            {
+                place
+            }
             _ => Place {
                 focus: start,
                 scroll: 0,
@@ -568,6 +645,7 @@ impl App {
         let Some(level) = level else { return };
         if self.version(level).is_some() {
             self.shown = level;
+            self.reset_practice();
             self.problem = None;
             self.point(Screen::Learn, self.reading_focus(), Goal::Anchor);
         } else {
@@ -578,10 +656,18 @@ impl App {
     /// Where Enter should point while the learner reads.
     fn reading_focus(&self) -> Act {
         let acts = self.actions_on(Screen::Learn);
-        let first = [Act::Deeper, Act::Simpler]
+        let first = [Act::Next, Act::ReadMode, Act::Deeper, Act::Simpler]
             .into_iter()
             .find(|a| acts.contains(a));
         first.unwrap_or(Act::Topic)
+    }
+
+    /// Stops offering a worked example for the open explanation.
+    pub(super) fn no_example(&mut self) {
+        let shown = self.shown;
+        if let Some(e) = self.versions.iter_mut().find(|e| e.level == shown) {
+            e.has_example = false;
+        }
     }
 
     fn explain(&mut self, level: Level) {
@@ -627,7 +713,14 @@ impl App {
         });
     }
 
-    fn stop_job(&mut self, screen: Option<Screen>) {
+    /// Says what the work just started for a screen is doing, before it has any news.
+    pub(super) fn doing(&mut self, screen: Screen, what: &'static str) {
+        if let Some(job) = self.jobs.iter_mut().find(|j| j.screen == Some(screen)) {
+            job.progress = Progress::Doing(what);
+        }
+    }
+
+    pub(super) fn stop_job(&mut self, screen: Option<Screen>) {
         self.jobs.retain(|job| {
             if job.screen == screen {
                 job.cancel.cancel();
@@ -668,6 +761,9 @@ impl App {
 
     fn finish(&mut self, done: Done) {
         match done {
+            Done::Questions(result) => self.questions_ready(result),
+            Done::Answer(result) => self.answer_checked(result),
+            Done::Example(result) => self.example_ready(result),
             Done::Shelf(shelf) => self.shelf_ready(shelf),
             Done::FileRead(result) => self.file_read(result.map(ReadyText::from)),
             Done::Checked(Status::Ready) => {
@@ -684,6 +780,7 @@ impl App {
             }
             Done::Explained(Ok(e)) => {
                 self.shown = e.level;
+                self.reset_practice();
                 self.versions.push(e);
                 self.topic.clear();
                 self.point(Screen::Learn, self.reading_focus(), Goal::Anchor);

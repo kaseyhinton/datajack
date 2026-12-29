@@ -3,7 +3,7 @@
 How each story stands. "Live" means seen working with the real Claude or the real web site.
 "Test" means covered by `cargo test`, which uses recordings and a stand-in for Claude.
 
-**Next:** Story #20
+**Next:** Story #25
 
 ## Could not check
 
@@ -180,7 +180,8 @@ Trial: [trials/practice.md](trials/practice.md)
 
 - [x] Three to five questions for each topic (live, test)
 - [x] Every question can be answered from the explanation (live, by reading five topics)
-- [x] The learner's own words are accepted (live: here and in Story #22)
+- [x] The learner's own words are accepted (live: three loosely worded right answers passed, three
+  wrong ones that sound right did not)
 - [x] Says what was right, what was missed and why (live, test)
 - [x] Matches the level (live, by reading levels 1 to 4)
 
@@ -193,3 +194,26 @@ Trial: [trials/practice.md](trials/practice.md)
 - [x] Comes with a similar problem and its answer (live, test)
 - [x] Matches the level (live, levels 1 to 4)
 - [x] A topic that does not suit one says so (live: the French Revolution, test)
+
+### Story #20: Move through a topic one step at a time
+
+- [x] One step at a time (live, test)
+- [x] Forward and back, with the arrow keys or the buttons (live, test)
+- [x] Shows how many steps there are and which one is open (live, test)
+- [x] The whole explanation can be shown at once (live, test)
+
+### Story #22: Answer quick questions about a topic
+
+- [x] Offered at the end of a topic, and can be skipped (live, test)
+- [x] The explanation is hidden while answering (live, test)
+- [x] Shows what was right and what was missed after each answer (live, test)
+- [x] The learner can go back to the explanation (live, test)
+- [x] The end lists the ideas to read again, and each one opens its step (test)
+
+### Story #24: Follow a worked example, then try a similar one
+
+- [x] Solved steps appear one at a time (live, test)
+- [x] A similar problem follows the last step (live, test)
+- [x] The learner types an answer and compares it with the correct one (live, test)
+- [x] The solved steps can be looked at again at any time (test)
+- [x] Not offered when a topic has no worked example (live, test)

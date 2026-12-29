@@ -50,8 +50,8 @@ fn a_problem_says_what_to_do_and_can_be_tried_again() {
 fn a_long_explanation_scrolls_in_a_small_window() {
     let mut d = Desk::sized(&[("FAKE_WORDS", "190")], 50, 14);
     d.typed("x").press(KeyCode::Enter).wait();
-    d.sees("TEST TOPIC").sees("█");
-    for _ in 0..5 {
+    d.press(KeyCode::Char('a')).sees("TEST TOPIC").sees("█");
+    for _ in 0..2 {
         d.press(KeyCode::PageDown);
         d.screen();
     }
@@ -221,7 +221,7 @@ fn looking_at_the_levels_does_not_disturb_a_topic_being_written() {
         .sees("How deep")
         .press(KeyCode::Esc)
         .sees("LEVEL1")
-        .sees("►[d] Go deeper");
+        .sees("►[→] Next step");
 }
 
 #[test]

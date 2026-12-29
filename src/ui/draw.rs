@@ -101,7 +101,7 @@ fn header(app: &App, width: usize) -> Line<'static> {
     let menu = |short: bool| -> Vec<Span<'static>> {
         let mut spans = Vec::new();
         for (key, long_name, short_name, screen) in MENU {
-            let open = screen == app.screen;
+            let open = screen == app.screen.home();
             let label = if short { short_name } else { long_name };
             let style = if open {
                 app.theme.heading()

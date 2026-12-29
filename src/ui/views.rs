@@ -5,8 +5,9 @@ use ratatui::style::Modifier;
 use super::app::{Act, App, Screen};
 use super::books::LibraryState;
 use super::doc::{Button, Doc};
+use super::practice_views;
 use crate::books::{LibraryProblem, MadeFrom, Summary, Trouble};
-use crate::claude::{Progress, Status, WebPage};
+use crate::claude::{Problem, Progress, Status, WebPage};
 use crate::teach::{Explanation, Level, Research};
 
 /// Builds the current screen for a given width.
@@ -16,13 +17,15 @@ pub fn build(app: &App, width: usize) -> Doc {
         Screen::Levels => levels(app, &mut doc),
         Screen::Books => books(app, &mut doc),
         Screen::AddFile => add_file(app, &mut doc),
+        Screen::Quiz => practice_views::quiz(app, &mut doc),
+        Screen::Example => practice_views::example(app, &mut doc),
         Screen::Setup => setup(app, &mut doc),
         Screen::Learn => learn(app, &mut doc),
     }
     doc
 }
 
-fn button(app: &App, act: Act, label: &str) -> Button {
+pub(super) fn button(app: &App, act: Act, label: &str) -> Button {
     Button {
         act,
         label: label.into(),
@@ -46,6 +49,9 @@ pub fn hints(app: &App) -> Vec<(&'static str, &'static str)> {
                 "choose"
             },
         ));
+    }
+    if matches!(app.screen, Screen::Quiz | Screen::Example) && app.waiting().is_none() {
+        hints.push(("Esc", "back"));
     }
     if app.focus.is_item() {
         hints.push(("Up/Down", "move"));
@@ -151,14 +157,7 @@ fn learn(app: &App, doc: &mut Doc) {
     }
     if let Some(problem) = &app.problem {
         doc.anchor = doc.lines.len();
-        let (what, next) = problem.message();
-        let bad = doc.theme.bad();
-        doc.card("Something went wrong", bad, |doc| {
-            doc.text(&what);
-            doc.text(&next);
-            doc.blank();
-            doc.buttons(&[button(app, Act::Retry, "Try again")]);
-        });
+        trouble(app, doc, problem);
         doc.blank();
     }
     if let Some(e) = app.explanation() {
@@ -169,6 +168,18 @@ fn learn(app: &App, doc: &mut Doc) {
     } else if app.problem.is_none() {
         doc.note("Anything goes: \"black holes\", \"How do vaccines work?\", \"jazz\".");
     }
+}
+
+/// What went wrong, and what to do about it.
+pub(super) fn trouble(app: &App, doc: &mut Doc, problem: &Problem) {
+    let (what, next) = problem.message();
+    let bad = doc.theme.bad();
+    doc.card("Something went wrong", bad, |doc| {
+        doc.text(&what);
+        doc.text(&next);
+        doc.blank();
+        doc.buttons(&[button(app, Act::Retry, "Try again")]);
+    });
 }
 
 fn explanation(app: &App, doc: &mut Doc, e: &Explanation) {
@@ -188,7 +199,7 @@ fn explanation(app: &App, doc: &mut Doc, e: &Explanation) {
         doc.note(meaning);
     }
     doc.blank();
-    doc.text(&e.text());
+    practice_views::steps(app, doc, e);
     doc.blank();
     sources(app, doc, &e.research);
 }
@@ -482,7 +493,7 @@ fn add_file(app: &App, doc: &mut Doc) {
 }
 
 /// Shown while Claude works.
-fn waiting(app: &App, doc: &mut Doc, title: &str) {
+pub(super) fn waiting(app: &App, doc: &mut Doc, title: &str) {
     let Some(job) = app.waiting() else { return };
     let seconds = job.started.elapsed().as_secs();
     let doing = match &job.progress {

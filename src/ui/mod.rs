@@ -6,6 +6,8 @@ mod doc;
 mod draw;
 mod input;
 mod picker;
+mod practice;
+mod practice_views;
 mod run;
 mod theme;
 mod views;
