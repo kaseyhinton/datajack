@@ -1,12 +1,14 @@
 //! Puts the current screen on the terminal.
 
+use std::ops::Range;
+
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
 
-use super::app::{App, Goal, MENU, MOTION_KEY, Screen};
+use super::app::{Act, App, Goal, MENU, Screen};
 use super::doc::clip;
 use super::motion::{self, Motion, Stage};
 use super::opening;
@@ -42,39 +44,35 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     let bar = |y: u16| Rect::new(area.x, area.y + y, area.width, 1);
     frame.render_widget(Block::new().style(app.theme.panel()), bar(0));
     frame.render_widget(Block::new().style(app.theme.panel()), bar(area.height - 1));
-    frame.render_widget(Paragraph::new(header(app, width as usize)), row(0));
+    let (menu, tabs) = header(app, width as usize);
+    frame.render_widget(Paragraph::new(menu), row(0));
+    let on_window = |(x, screen): (Range<u16>, Screen)| (left + x.start..left + x.end, screen);
+    app.view.tabs = tabs.into_iter().map(on_window).collect();
     frame.render_widget(
         Paragraph::new(footer(app, width as usize)),
         row(area.height - 1),
     );
     if rules == 1 {
-        // The frame takes the colour of the level in use, so going deeper changes the whole room.
+        // Quiet lines, each with one end in the colour of the level in use. Nothing moves on
+        // them, because movement at the edge of the eye pulls it off the text.
         let color = app.theme.level(app.level_in_use());
+        let lit = area.width / 5;
         for (y, mark) in [(1, "▔"), (area.height - 2, "▁")] {
-            let rule = mark.repeat(area.width as usize);
-            frame.render_widget(Paragraph::new(rule).style(color), bar(y));
-            if app.settings.motion == Motion::Full {
-                // A spark runs along the line, one way on top and the other way below.
-                let run = (app.born.elapsed().as_millis() / 24) as u16 % (area.width * 3);
-                for i in (0..6)
-                    .filter_map(|i| run.checked_sub(i))
-                    .filter(|i| *i < area.width)
-                {
-                    let x = if y == 1 {
-                        area.x + i
-                    } else {
-                        area.right() - 1 - i
-                    };
-                    frame.buffer_mut()[(x, area.y + y)].set_style(app.theme.text());
-                }
+            for i in 0..area.width {
+                let far = if y == 1 { i } else { area.width - 1 - i };
+                let style = if far < lit { color } else { app.theme.line() };
+                frame.buffer_mut()[(area.x + i, area.y + y)]
+                    .set_symbol(mark)
+                    .set_style(style);
             }
         }
     }
 
     let body = Rect::new(left, area.y + top, width, area.height - top - bottom);
-    let doc = views::build(app, width as usize);
     app.view.height = body.height as usize;
+    let doc = views::build(app, width as usize);
     app.view.lines = doc.lines.len();
+    app.view.body = body;
     place(app, &doc);
 
     let lines: Vec<Line> = doc.lines[app.scroll.min(doc.lines.len())..]
@@ -83,6 +81,18 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         .map(|l| Line::from_iter(l.spans.iter().map(|(t, s)| Span::styled(t.as_str(), *s))))
         .collect();
     frame.render_widget(Paragraph::new(lines), body);
+    if let Some(selection) = &app.selection {
+        let style = app.theme.selection();
+        let shown = doc.lines.iter().enumerate().skip(app.scroll);
+        for (y, (i, line)) in (body.top()..body.bottom()).zip(shown) {
+            for x in selection.on(i, &line.words) {
+                let x = body.x + x as u16;
+                if x < body.right() {
+                    frame.buffer_mut()[(x, y)].set_style(style);
+                }
+            }
+        }
+    }
     scroll_bar(frame, app, body);
     if app.settings.motion == Motion::Full {
         let row = |line: usize| line.saturating_sub(app.scroll).min(body.height as usize) as u16;
@@ -105,49 +115,48 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         }
         app.drawn = Some(finished);
     }
+    app.view.page = doc.lines;
+    app.view.spots = doc.spots;
 }
 
-/// Sleeping brain cells beside the page, in windows wide enough to have margins.
+/// A thin circuit line down each side of the page, in windows wide enough to have margins. It
+/// lies still, and most of the margin stays empty.
 fn margins(frame: &mut Frame, app: &App, left: u16, width: u16) {
     let area = frame.area();
-    if app.theme.colors == Colors::None {
+    // Two columns beside the page stay empty, and one more for the scroll bar.
+    let room = left.saturating_sub(area.x + 2);
+    let (top, bottom) = (area.y + 2, area.bottom().saturating_sub(2));
+    let height = bottom.saturating_sub(top);
+    if app.theme.colors == Colors::None || room < 6 || height < 12 {
         return;
     }
-    let beat = match app.settings.motion {
-        Motion::Full => (app.born.elapsed().as_millis() / 600) as u16,
-        _ => 0,
-    };
+    let (wire, node) = (app.theme.faint(), app.theme.line());
     let buffer = frame.buffer_mut();
-    for y in area.top() + 2..area.bottom().saturating_sub(2) {
-        // Two columns beside the page stay empty, and one more for the scroll bar.
-        let sides = (area.left()..left.saturating_sub(2)).chain(left + width + 3..area.right());
-        for x in sides {
-            if let Some(mark) = cell_mark(x, y) {
-                // Now and then one cell wakes for a moment.
-                let awake = beat > 0
-                    && matches!(mark, "●" | "•")
-                    && scatter(x.wrapping_add(beat.wrapping_mul(97)), y).is_multiple_of(24);
-                let style = if awake {
-                    app.theme.action()
-                } else {
-                    app.theme.faint()
-                };
+    let right = area.right() - 1;
+    // Marks on the left, and their mirror images on the right.
+    let mut put = |across: u16, y: u16, marks: [&'static str; 2], style: Style| {
+        for (x, mark) in [(area.x + across, marks[0]), (right - across, marks[1])] {
+            if x < left - 2 || x > left + width + 2 {
                 buffer[(x, y)].set_symbol(mark).set_style(style);
             }
         }
+    };
+    const OUTER: u16 = 1;
+    let inner = OUTER + (room - 2).min(8);
+    // One line comes down from the top, steps in towards the page and ends. The other comes up
+    // from the bottom and does the same.
+    let (high, low) = (top + height * 2 / 5, top + height * 7 / 10);
+    for y in (top..high).chain(low + 1..bottom) {
+        put(OUTER, y, ["│", "│"], wire);
     }
-}
-
-/// What lies at a spot in the margins: mostly nothing, always the same.
-fn cell_mark(x: u16, y: u16) -> Option<&'static str> {
-    match scatter(x, y) % 40 {
-        0 => Some("●"),
-        1 | 2 => Some("•"),
-        3 => Some("╱"),
-        4 => Some("╲"),
-        5..=8 => Some("·"),
-        _ => None,
+    put(OUTER, high, ["└", "┘"], wire);
+    put(OUTER, low, ["┌", "┐"], wire);
+    for x in OUTER + 1..inner {
+        put(x, high, ["─", "─"], wire);
+        put(x, low, ["─", "─"], wire);
     }
+    put(inner, high, ["○", "○"], node);
+    put(inner, low, ["○", "○"], node);
 }
 
 /// A number that looks random but is the same every time for the same spot.
@@ -171,6 +180,7 @@ fn place(app: &mut App, doc: &super::doc::Doc) {
                 doc.anchor
             }
         }
+        Goal::Latest => app.scroll = doc.latest.unwrap_or(doc.anchor),
         Goal::Focus => {
             if let Some(spot) = doc.spot(app.focus) {
                 // One line of room below keeps the edge of a box in sight.
@@ -182,70 +192,59 @@ fn place(app: &mut App, doc: &super::doc::Doc) {
                     app.scroll = spot.start;
                 }
             }
+            // A box taller than the window follows the cursor.
+            if let Some(caret) = doc.caret {
+                let lowest = (caret + 1).saturating_sub(height);
+                app.scroll = app.scroll.clamp(lowest, caret.max(lowest));
+            }
         }
     }
     app.scroll = app.scroll.min(last);
 }
 
-/// The menu on the left, and the level on the right, where scrolling cannot hide it.
-fn header(app: &App, width: usize) -> Line<'static> {
-    let level = app.level_in_use();
-    let right = Span::styled(format!("Level {}", level.number()), app.theme.level(level));
+/// The menu, and the columns each of its names is in, counted from the start of the line.
+fn header(app: &App, width: usize) -> (Line<'static>, Vec<(Range<u16>, Screen)>) {
+    const GAP: usize = 2;
     let name = Span::styled("▓▒░ DATAJACK", app.theme.heading());
     if app.screen == Screen::Setup {
-        return Line::from(name);
+        return (Line::from(name), Vec::new());
     }
-
-    let menu = |short: bool| -> Vec<Span<'static>> {
-        let mut spans = Vec::new();
-        for (key, long_name, short_name, screen) in MENU {
-            let open = screen == app.screen.home();
-            let label = if short { short_name } else { long_name };
-            let style = if open {
-                app.theme.heading()
-            } else {
-                app.theme.dim()
-            };
-            spans.push(Span::raw(if short { " " } else { "  " }));
-            spans.push(Span::styled(format!("F{key} "), app.theme.action()));
-            // The open screen is marked with brackets too, for terminals with few colours.
-            let label = if open {
-                format!("[{label}]")
-            } else {
-                format!(" {label} ")
-            };
-            spans.push(Span::styled(label, style));
+    let here = app.tab();
+    let tab = |label: &str, screen: Screen| {
+        // Marks show which one is open too, for terminals with few colours.
+        if screen != here {
+            Span::styled(format!(" {label} "), app.theme.text())
+        } else if app.focus == Act::Menu {
+            Span::styled(format!("►{label} "), app.theme.focus())
+        } else {
+            Span::styled(format!("[{label}]"), app.theme.heading())
         }
-        let motion = app.settings.motion.name();
-        spans.push(Span::raw(if short { " " } else { "  " }));
-        spans.push(Span::styled(format!("F{MOTION_KEY} "), app.theme.action()));
-        let label = if short { "Anim" } else { "Animation" };
-        spans.push(Span::styled(format!(" {label}: {motion}"), app.theme.dim()));
-        spans
     };
-    let size = |spans: &[Span]| spans.iter().map(Span::width).sum::<usize>();
-    // With no room for every name, only the open screen's is shown.
-    let open = MENU.iter().find(|m| m.3 == app.screen.home());
-    let tiny = vec![
-        Span::styled(format!("F1-F{MOTION_KEY} "), app.theme.action()),
-        Span::styled(
-            open.map_or(String::new(), |m| format!("[{}]", m.2)),
-            app.theme.heading(),
-        ),
-    ];
-    let choices = [
-        [vec![name], menu(false)].concat(),
-        menu(false),
-        menu(true),
-        tiny,
-    ];
-    let room = width.saturating_sub(right.width() + 1);
-    let fits = choices.iter().position(|c| size(c) <= room).unwrap_or(3);
-    let mut spans = choices[fits].clone();
-    let gap = width.saturating_sub(size(&spans) + right.width());
-    spans.push(Span::raw(" ".repeat(gap)));
-    spans.push(right);
-    Line::from(spans)
+    let tabs: Vec<(Span, Screen)> = MENU.iter().map(|(l, s)| (tab(l, *s), *s)).collect();
+    let size = tabs.iter().map(|(t, _)| t.width() + GAP).sum::<usize>() - GAP;
+
+    let mut spans = Vec::new();
+    let mut at = 0;
+    if name.width() + GAP + size <= width {
+        at = name.width() + GAP;
+        spans.extend([name, Span::raw(" ".repeat(GAP))]);
+    }
+    // With no room for every name, only the open one is shown.
+    let fits = size <= width;
+    let mut places = Vec::new();
+    for (span, screen) in tabs {
+        if !fits && screen != here {
+            continue;
+        }
+        let end = at + span.width();
+        places.push((at as u16..end as u16, screen));
+        at = end + GAP;
+        spans.extend([span, Span::raw(" ".repeat(GAP))]);
+    }
+    if !fits {
+        spans.push(Span::styled("Esc for more", app.theme.dim()));
+    }
+    (Line::from(spans), places)
 }
 
 /// The keys that work here, or a notice if there is one.

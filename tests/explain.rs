@@ -6,7 +6,7 @@ use datajack::claude::{Cancel, Claude, Problem};
 use datajack::teach::{Explainer, Explanation, Level, Research};
 
 fn explain(env: &[(&str, &str)]) -> Result<Explanation, Problem> {
-    explain_at(Level::One, env)
+    explain_at(Level::Elementary, env)
 }
 
 fn explain_at(level: Level, env: &[(&str, &str)]) -> Result<Explanation, Problem> {
@@ -31,14 +31,14 @@ fn a_short_answer_is_kept_and_tidied() {
 
 #[test]
 fn a_long_answer_is_written_again_shorter() {
-    let e = explain(&[("FAKE_WORDS", "300"), ("FAKE_SHORTER", "150")]).unwrap();
-    assert_eq!(e.words(), 154);
+    let e = explain(&[("FAKE_WORDS", "300"), ("FAKE_SHORTER", "120")]).unwrap();
+    assert_eq!(e.words(), 124);
 }
 
 #[test]
 fn an_answer_that_stays_long_is_cut_at_a_sentence() {
     let e = explain(&[("FAKE_WORDS", "300"), ("FAKE_SHORTER", "260")]).unwrap();
-    assert_eq!(e.words(), 194);
+    assert_eq!(e.words(), 143);
     assert!(e.text().ends_with('.'));
 }
 

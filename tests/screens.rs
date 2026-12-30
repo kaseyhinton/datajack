@@ -3,6 +3,7 @@
 mod common;
 
 use common::Desk;
+use datajack::ui::{Act, Section};
 use ratatui::crossterm::event::{Event, KeyCode};
 
 #[test]
@@ -164,18 +165,36 @@ fn a_letter_moves_to_the_topic_box_without_typing_itself() {
 }
 
 #[test]
-fn the_level_stays_in_sight_while_scrolling() {
-    let mut d = Desk::sized(&[("FAKE_WORDS", "290")], 50, 14);
-    d.typed("x")
-        .press(KeyCode::Enter)
-        .wait()
-        .press(KeyCode::Char('d'))
-        .wait();
-    for _ in 0..9 {
-        d.press(KeyCode::PageDown);
-        d.screen();
+fn the_menu_opens_from_the_keyboard_without_f_keys() {
+    let mut d = Desk::new(&[]);
+    d.sees("[Learn]").sees_no("F1").sees_no("Level 1");
+    // Up from the top of the page, then across. The page follows at once.
+    d.press(KeyCode::Up).sees("►Learn");
+    d.press(KeyCode::Right).sees("►Books").sees("Book title");
+    d.press(KeyCode::Right).press(KeyCode::Right);
+    d.sees("►Settings").sees("Who is learning?");
+    d.press(KeyCode::Right).sees("►Learn");
+    // Esc goes there too, and Down, Enter and Esc lead back to the page.
+    for back in [KeyCode::Down, KeyCode::Enter, KeyCode::Esc] {
+        d.press(back).sees("[Learn]");
+        assert_eq!(d.app.focus, Act::Topic);
+        d.press(KeyCode::Esc).sees("►Learn");
     }
-    d.sees_no("of 5").sees("Level 2");
+}
+
+#[test]
+fn leaving_the_menu_does_not_stop_a_topic_being_written() {
+    let mut d = Desk::new(&[("FAKE_DELAY", "300")]);
+    d.typed("x").press(KeyCode::Enter).press(KeyCode::Up);
+    d.sees("►Learn").press(KeyCode::Esc).sees("[Learn]");
+    assert!(d.app.busy());
+    d.press(KeyCode::Up).wait().sees("LEVEL1").sees("►Learn");
+}
+
+#[test]
+fn a_narrow_window_still_shows_which_screen_is_open() {
+    let mut d = Desk::sized(&[], 26, 14);
+    d.sees("[Learn]").sees("Esc for more");
 }
 
 #[test]
@@ -183,9 +202,9 @@ fn the_chosen_level_is_used_for_the_next_topic() {
     let mut d = Desk::new(&[]);
     d.typed("first").press(KeyCode::Enter).wait().sees("LEVEL1");
 
-    d.press(KeyCode::F(3))
-        .sees("How deep do you want to go?")
-        .sees("Plain words  (your level)");
+    d.press(KeyCode::F(4))
+        .sees("Who is learning?")
+        .sees("Elementary (in use)");
     for level in datajack::teach::Level::ALL {
         d.sees(level.name()).sees(level.who());
     }
@@ -205,7 +224,7 @@ fn the_chosen_level_is_used_for_the_next_topic() {
         .sees("LEVEL2");
 
     // The level can also be changed with a number, at any time.
-    d.press(KeyCode::F(3)).press(KeyCode::Char('5'));
+    d.press(KeyCode::F(4)).press(KeyCode::Char('5'));
     d.typed("third").press(KeyCode::Enter).wait().sees("LEVEL5");
 }
 
@@ -214,12 +233,14 @@ fn looking_at_the_levels_does_not_disturb_a_topic_being_written() {
     let mut d = Desk::new(&[("FAKE_DELAY", "300")]);
     d.typed("x")
         .press(KeyCode::Enter)
-        .press(KeyCode::F(3))
-        .sees("How deep")
+        .press(KeyCode::F(4))
+        .sees("Who is learning?")
         .sees_no("Stop");
     d.wait()
-        .sees("How deep")
+        .sees("Who is learning?")
         .press(KeyCode::Esc)
+        .press(KeyCode::Right)
+        .press(KeyCode::Enter)
         .sees("LEVEL1")
         .sees("►[→] Next step");
 }
@@ -238,7 +259,7 @@ fn the_level_is_remembered_but_going_deeper_does_not_change_it() {
         d
     };
     let mut d = open();
-    d.press(KeyCode::F(3)).press(KeyCode::Char('2'));
+    d.press(KeyCode::F(4)).press(KeyCode::Char('2'));
     d.typed("x")
         .press(KeyCode::Enter)
         .wait()
@@ -260,10 +281,12 @@ fn the_pages_used_are_listed_and_open_in_the_browser() {
         Ok(())
     };
     d.typed("x").press(KeyCode::Enter).wait();
+    // Closed at first, with the number of pages.
     d.sees("Where this came from")
-        .sees("The first page")
-        .sees("Page two")
-        .sees_no("Made up");
+        .sees("2 web pages")
+        .sees_no("The first page");
+    d.app.run(Act::Fold(Section::Sources));
+    d.sees("The first page").sees("Page two").sees_no("Made up");
     d.press(KeyCode::Char('2'))
         .sees("Opened in your web browser: Page two");
     d.press(KeyCode::Up).press(KeyCode::Enter);
@@ -294,4 +317,42 @@ fn the_screen_says_when_it_is_searching() {
     d.app.catch_up();
     d.sees("Searching the web for: test words");
     d.wait().sees_no("Searching the web");
+}
+
+#[test]
+fn tall_windows_get_empty_lines_and_small_ones_keep_the_text() {
+    let lines_around_the_bar = |height: u16| {
+        let mut d = Desk::sized(&[("FAKE_DELAY", "300")], 80, height);
+        d.typed("x").press(KeyCode::Enter);
+        let screen = d.screen();
+        let lines: Vec<&str> = screen.lines().collect();
+        let bar = lines.iter().position(|l| l.contains("·····")).unwrap();
+        let empty = |l: &str| l.chars().all(|c| matches!(c, ' ' | '┃'));
+        (empty(lines[bar - 1]), empty(lines[bar + 3]))
+    };
+    assert_eq!(lines_around_the_bar(36), (true, true));
+    assert_eq!(lines_around_the_bar(18), (false, false));
+}
+
+#[test]
+fn an_empty_screen_asks_who_is_learning_and_goes_back_to_the_topic() {
+    let mut d = Desk::new(&[]);
+    d.sees("Who is learning?").sees("1 Elementary (in use)");
+    d.typed("black holes").press(KeyCode::Tab);
+    d.press(KeyCode::Char('3')).sees("3 Advanced (in use)");
+    d.sees("black holes").press(KeyCode::Enter).wait();
+    // With a topic open the choice is out of the way, and the digits are free for pages.
+    d.sees("LEVEL3").sees_no("Who is learning?");
+}
+
+#[test]
+fn settings_few_people_need_stay_closed_until_asked_for() {
+    let mut d = Desk::new(&[]);
+    d.press(KeyCode::F(4))
+        .sees("Sonnet writes. Movement: off. Length: set by the level.")
+        .sees_no("Haiku");
+    d.press(KeyCode::Char('m'))
+        .sees("Haiku")
+        .sees("How long may an answer be?");
+    d.press(KeyCode::Char('m')).sees_no("Haiku");
 }

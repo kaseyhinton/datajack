@@ -39,6 +39,15 @@ fn main() {
             );
             std::process::exit(1);
         }
+        "credits" => {
+            print_line(
+                r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":4102444800,"isUsingOverage":false,"errorCode":"credits_required"}}"#,
+            );
+            print_line(
+                r#"{"type":"result","subtype":"success","is_error":true,"api_error_status":429,"result":"Fable 5.2 requires usage credits. Switch to another model."}"#,
+            );
+            std::process::exit(1);
+        }
         "old" => {
             eprintln!("error: unknown option '--safe-mode'");
             std::process::exit(1);
@@ -113,6 +122,89 @@ fn write_answer(args: &[String], prompt: &str) {
             })
             .collect();
         serde_json::json!({ "questions": questions })
+    } else if shape.get("gaps").is_some() {
+        let sentence = "One small idea fits into ten plain words quite easily.";
+        let gap = |hidden: &str, kind: &str, decoys: &[&str]| {
+            serde_json::json!({"sentence": sentence, "hidden": hidden, "kind": kind,
+                "also_right": ["thought"], "decoys": decoys})
+        };
+        let gaps = vec![
+            gap("idea", "term", &[]),
+            gap("not there", "term", &[]),
+            gap("plain", "term", &[]),
+            gap("easily", "term", &[]),
+            gap("into", "link", &["onto", "over", "under"]),
+        ];
+        serde_json::json!({ "gaps": gaps })
+    } else if shape.get("lies").is_some() {
+        // The false ones say so, so tests can tell them from the true ones.
+        let lies: Vec<_> = (1..=7)
+            .map(|i| {
+                serde_json::json!({"statement": format!("Idea {i} is really sound."), "right": "sound",
+                    "wrong": "fake", "also_right": ["solid"], "why": format!("Reason {i}.")})
+            })
+            .collect();
+        serde_json::json!({ "lies": lies })
+    } else if shape.get("got").is_some() {
+        // Each answer says how it should be judged.
+        let answers = prompt.split("<answer>\n").skip(1).last();
+        let explanation = || prompt.split("<explanation>\n").last().unwrap();
+        let answer = answers.unwrap_or_else(explanation);
+        let got = ["full", "partly"]
+            .into_iter()
+            .find(|v| answer.starts_with(v))
+            .unwrap_or("none");
+        let next = prompt.matches("<pips_question>").count() + 1;
+        serde_json::json!({"is_explanation": !answer.starts_with("pizza"), "reason": "That is not the topic.",
+            "got": got, "why": format!("Judged {got}."), "question": format!("Pip asks {next}?"),
+            "read_back": "I heard this much.", "look_up": "Read about the reason."})
+    } else if shape.get("marks").is_some() {
+        // The dump itself says how well it went.
+        let (_, dump) = prompt.split_once("<learners_dump>\n").unwrap();
+        let recall = ["full", "partly"]
+            .into_iter()
+            .find(|v| dump.starts_with(v))
+            .unwrap_or("none");
+        if shape["marks"].to_string().contains("main idea") {
+            say(
+                serde_json::json!({"type":"result","subtype":"success","is_error":false,"result":"",
+                "structured_output":{"marks":[{"point":"An idea of the lesson.","recall":recall,"missing":""}],"mistakes":[]}}),
+            );
+            return;
+        }
+        serde_json::json!({"marks":[{"point":3,"recall":"full","missing":""},{"point":1,"recall":"full","missing":""},
+            {"point":2,"recall":recall,"missing":"The second half."}],
+            "mistakes": if dump.contains("wrong") { vec!["You mixed this up."] } else { vec![] }})
+    } else if shape.get("claim_ok").is_some() {
+        let ok = !prompt.contains("<claim>\nwhy");
+        serde_json::json!({"claim_ok":ok,"reason":"That is a question.","attack":"Attack 1?"})
+    } else if shape.get("ruling").is_some() {
+        // Each defence says how it should be judged.
+        let (_, defence) = prompt.rsplit_once("<defence>\n").unwrap();
+        let ruling = ["held", "cracked"]
+            .into_iter()
+            .find(|v| defence.starts_with(v))
+            .unwrap_or("broken");
+        let next = prompt.matches("<attack>").count() + 1;
+        serde_json::json!({"ruling":ruling,"why":format!("Judged {ruling}."),
+            "attack":format!("Attack {next}?"),"held":"This part held.","broke":"",
+            "open":"Go and find this out."})
+    } else if shape.get("reply").is_some() {
+        // Repeats the question and says what it was told, so tests can check it.
+        let (_, rest) = prompt.split_once("<learners_question>\n").unwrap();
+        let (question, _) = rest.split_once("\n</learners_question>").unwrap();
+        let earlier = prompt.matches("<question>").count();
+        let model = &args[args.iter().position(|a| a == "--model").unwrap() + 1];
+        if question.contains("web") {
+            research("");
+        }
+        serde_json::json!({"reply": format!("Reply to: {question}. Asked before: {earlier}. By {model}."),
+            "pages_used":[{"name":"Page two","url":"https://two.example/b"}]})
+    } else if shape.get("points").is_some() {
+        // Says how many answers it was given, so tests can check that none was left out.
+        let asked = prompt.matches("<question>").count();
+        let longer = "One small idea fits into ten plain words quite easily. ".repeat(7);
+        serde_json::json!({"points": ["The main point.", format!("Covers {asked} answers."), "", longer]})
     } else if shape.get("verdict").is_some() {
         // The answer itself says what the verdict should be.
         let (_, answer) = prompt.split_once("<learners_answer>\n").unwrap();

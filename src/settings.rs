@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
+use crate::claude::Writer;
 use crate::teach::Level;
 use crate::ui::Motion;
 
@@ -14,7 +15,14 @@ pub struct Settings {
     pub level: Level,
     /// How much the learner wants to see moving.
     pub motion: Motion,
+    /// The Claude model that writes for the learner.
+    pub writer: Writer,
+    /// The most words an answer may have. None leaves it to the level.
+    pub most_words: Option<usize>,
 }
+
+/// The limits on words that make sense. Less says nothing, and nothing here is longer.
+pub const WORD_LIMITS: std::ops::RangeInclusive<usize> = 50..=1000;
 
 /// The file the settings live in.
 #[derive(Debug, Clone)]
@@ -39,16 +47,31 @@ impl Store {
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
-        let level = saved["level"]
-            .as_u64()
-            .and_then(|n| u8::try_from(n).ok())
-            .and_then(Level::from_number)
-            .unwrap_or_default();
+        let level = saved["reader"].as_str().and_then(Level::from_name);
+        let level = level.unwrap_or_else(|| older_level(&saved["level"]));
         let motion = saved["animation"]
             .as_str()
             .and_then(Motion::from_name)
             .unwrap_or_default();
-        Settings { level, motion }
+        let writer = saved["model"]
+            .as_str()
+            .and_then(Writer::from_alias)
+            .unwrap_or_default();
+        let most_words = saved["most_words"]
+            .as_u64()
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|n| WORD_LIMITS.contains(n));
+        Settings {
+            level,
+            motion,
+            writer,
+            most_words,
+        }
+    }
+
+    /// The folder for the learner's sessions, beside the settings.
+    pub fn sessions(&self) -> PathBuf {
+        self.path.with_file_name("sessions")
     }
 
     /// Saves the settings. A crash part way leaves the old file whole.
@@ -57,13 +80,25 @@ impl Store {
             std::fs::create_dir_all(dir)?;
         }
         let saved = json!({
-            "level": settings.level.number(),
+            "reader": settings.level.name().to_lowercase(),
             "animation": settings.motion.name(),
+            "model": settings.writer.alias(),
+            "most_words": settings.most_words,
         });
         let text = format!("{saved:#}\n");
         let part = self.path.with_extension("part");
         std::fs::write(&part, text)?;
         std::fs::rename(part, &self.path)
+    }
+}
+
+/// The level by its number, from before there was one for children. The first was for anyone new to
+/// a topic, and the third and fourth were both for college.
+fn older_level(saved: &Value) -> Level {
+    match saved.as_u64() {
+        Some(3 | 4) => Level::Advanced,
+        Some(5) => Level::Elite,
+        _ => Level::default(),
     }
 }
 
@@ -81,21 +116,31 @@ mod tests {
     }
 
     #[test]
-    fn remembers_the_level() {
+    fn remembers_every_choice() {
         let s = store("remember");
         for level in Level::ALL {
             for motion in Motion::ALL {
-                s.save(&Settings { level, motion }).unwrap();
-                assert_eq!(s.load(), Settings { level, motion });
+                for writer in Writer::ALL {
+                    for most_words in [None, Some(50), Some(1000)] {
+                        let settings = Settings {
+                            level,
+                            motion,
+                            writer,
+                            most_words,
+                        };
+                        s.save(&settings).unwrap();
+                        assert_eq!(s.load(), settings);
+                    }
+                }
             }
         }
         clean(s);
     }
 
     #[test]
-    fn starts_at_level_1_when_nothing_can_be_read() {
+    fn starts_at_the_usual_level_when_nothing_can_be_read() {
         let s = store("unreadable");
-        assert_eq!(s.load().level, Level::One, "no file");
+        assert_eq!(s.load().level, Level::Moderate, "no file");
         s.save(&Settings::default()).unwrap();
         for text in [
             "",
@@ -107,18 +152,31 @@ mod tests {
             r#"{"level":999}"#,
             r#"{"level":"3"}"#,
             r#"{"level":-1}"#,
+            r#"{"reader":"wizard"}"#,
+            r#"{"reader":4}"#,
             "\u{0}\u{1}",
         ] {
             std::fs::write(&s.path, text).unwrap();
-            assert_eq!(s.load().level, Level::One, "{text:?}");
+            assert_eq!(s.load().level, Level::Moderate, "{text:?}");
+        }
+        // Choices from before there was a level for children.
+        for (old, new) in [(1, 2), (2, 2), (3, 3), (4, 3), (5, 5)] {
+            std::fs::write(&s.path, format!("{{\"level\":{old}}}")).unwrap();
+            assert_eq!(s.load().level.number(), new, "{old}");
         }
         // One bad setting does not lose the other.
-        std::fs::write(&s.path, r#"{"level":4,"animation":"loud"}"#).unwrap();
+        std::fs::write(
+            &s.path,
+            r#"{"reader":"professional","animation":"loud","model":"abacus","most_words":3}"#,
+        )
+        .unwrap();
         assert_eq!(
             s.load(),
             Settings {
-                level: Level::Four,
-                motion: Motion::Full
+                level: Level::Professional,
+                motion: Motion::Full,
+                writer: Writer::Sonnet,
+                most_words: None,
             }
         );
         clean(s);

@@ -11,14 +11,15 @@ pub enum Colors {
     Full,
     /// 256.
     Indexed,
-    /// 16, on the terminal's own background.
+    /// The terminal's own 16, on its own background, so the app matches it.
     Basic,
     /// None: only bold, underline and reversed text.
     None,
 }
 
 impl Colors {
-    /// Works it out from the environment. `DATAJACK_COLORS` overrides it.
+    /// The terminal's own colours, unless the environment asks for others in
+    /// `DATAJACK_COLORS`.
     pub fn detect() -> Self {
         Self::from_env(|name| std::env::var(name).ok().filter(|v| !v.is_empty()))
     }
@@ -27,25 +28,14 @@ impl Colors {
         match var("DATAJACK_COLORS").as_deref() {
             Some("full") => return Colors::Full,
             Some("256") => return Colors::Indexed,
-            Some("16") => return Colors::Basic,
             Some("none") => return Colors::None,
+            Some("16" | "terminal") => return Colors::Basic,
             _ => {}
         }
         if var("NO_COLOR").is_some() {
             return Colors::None;
         }
-        let term = var("TERM").unwrap_or_default();
-        let many = matches!(var("COLORTERM").as_deref(), Some("truecolor" | "24bit"));
-        if many || var("WT_SESSION").is_some() {
-            Colors::Full
-        } else if term.contains("256color") {
-            Colors::Indexed
-        } else if term.is_empty() && cfg!(windows) {
-            // Every Windows console that can run this app shows full colour.
-            Colors::Full
-        } else {
-            Colors::Basic
-        }
+        Colors::Basic
     }
 }
 
@@ -61,7 +51,7 @@ const LINE: Shade = Shade(0x56, 0x6A, 0x84, Color::DarkGray);
 const PANEL: Shade = Shade(0x10, 0x18, 0x26, Color::Reset);
 /// Behind things to press.
 const CHIP: Shade = Shade(0x1D, 0x22, 0x3C, Color::Reset);
-/// The sleeping cells in the margins. Decoration only.
+/// The circuit lines in the margins. Decoration only.
 const FAINT: Shade = Shade(0x26, 0x33, 0x47, Color::DarkGray);
 const CYAN: Shade = Shade(0x22, 0xE6, 0xFF, Color::LightCyan);
 const VIOLET: Shade = Shade(0xB7, 0x94, 0xFF, Color::LightMagenta);
@@ -106,11 +96,27 @@ impl Theme {
 
     /// Labels, hints and other quiet text.
     pub fn dim(&self) -> Style {
-        self.fg(DIM)
+        self.quiet(DIM)
     }
 
     pub fn line(&self) -> Style {
-        self.fg(LINE)
+        self.quiet(LINE)
+    }
+
+    /// A colour that stands back. Some terminal themes hide their own dark grey, so there the
+    /// usual text colour is dimmed instead.
+    fn quiet(&self, shade: Shade) -> Style {
+        match self.colors {
+            Colors::Basic => Style::new().add_modifier(Modifier::DIM),
+            _ => self.fg(shade),
+        }
+    }
+
+    /// Text marked with the mouse.
+    pub fn selection(&self) -> Style {
+        self.page()
+            .add_modifier(Modifier::REVERSED)
+            .remove_modifier(Modifier::DIM)
     }
 
     pub fn heading(&self) -> Style {
@@ -125,6 +131,11 @@ impl Theme {
     /// A button that is not focused.
     pub fn chip(&self) -> Style {
         self.fg(VIOLET).bg(self.color(CHIP))
+    }
+
+    /// The words on such a button.
+    pub fn chip_text(&self) -> Style {
+        self.fg(TEXT).bg(self.color(CHIP))
     }
 
     /// Laid under cards and bars.
@@ -150,11 +161,11 @@ impl Theme {
     /// Each level's own colour, from a green surface down to a pink deep.
     pub fn level(&self, level: Level) -> Style {
         self.fg(match level {
-            Level::One => GREEN,
-            Level::Two => CYAN,
-            Level::Three => BLUE,
-            Level::Four => VIOLET,
-            Level::Five => PINK,
+            Level::Elementary => GREEN,
+            Level::Moderate => CYAN,
+            Level::Advanced => BLUE,
+            Level::Professional => VIOLET,
+            Level::Elite => PINK,
         })
     }
 
@@ -201,13 +212,11 @@ mod tests {
     }
 
     #[test]
-    fn picks_colours_the_terminal_can_show() {
-        assert_eq!(with(&[("TERM", "xterm-256color")]), Colors::Indexed);
-        assert_eq!(
-            with(&[("TERM", "xterm-256color"), ("COLORTERM", "truecolor")]),
-            Colors::Full
-        );
-        assert_eq!(with(&[("TERM", "linux")]), Colors::Basic);
+    fn matches_the_terminal_unless_told_otherwise() {
+        assert_eq!(with(&[]), Colors::Basic);
+        assert_eq!(with(&[("COLORTERM", "truecolor")]), Colors::Basic);
+        assert_eq!(with(&[("DATAJACK_COLORS", "full")]), Colors::Full);
+        assert_eq!(with(&[("DATAJACK_COLORS", "256")]), Colors::Indexed);
         assert_eq!(
             with(&[("COLORTERM", "truecolor"), ("NO_COLOR", "1")]),
             Colors::None

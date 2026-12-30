@@ -1,10 +1,15 @@
 # DataJack style guide
 
-The look is a **brain archive**: a dark room where the learner jacks in, and thoughts glow. Every
+The look is a **data terminal**: dark and quiet, with thin lines and a few bright signals. Every
 screen follows this page. The code for it lives in `src/ui/theme.rs` (colours) and `src/ui/doc.rs`
 (shapes), so a screen never picks its own colour or draws its own box.
 
 ## Colours
+
+**By default the app matches the terminal.** It uses the terminal's own background, its usual text
+colour and its 16 colours, so it looks at home in any theme. Each name below then becomes the
+nearest of those. Dim and Line become the usual text colour, dimmed, because some themes hide their
+own dark grey. The shades in this table are used with `DATAJACK_COLORS=full`.
 
 | Name | Shade | Used for |
 | --- | --- | --- |
@@ -14,7 +19,7 @@ screen follows this page. The code for it lives in `src/ui/theme.rs` (colours) a
 | Text | `#DCE6EE` | Anything to read |
 | Dim | `#8A9BAD` | Labels, hints and side notes |
 | Line | `#566A84` | Quiet edges. Never for words |
-| Faint | `#263347` | Sleeping cells in the margins. Decoration only |
+| Faint | `#263347` | The circuit lines in the margins. Decoration only |
 | Cyan | `#22E6FF` | Titles, headings, and the one thing Enter will press |
 | Violet | `#B794FF` | Things to press, and keys |
 | Green | `#4BF59B` | Right, done, and progress |
@@ -25,14 +30,14 @@ screen follows this page. The code for it lives in `src/ui/theme.rs` (colours) a
 
 | Level | Colour | Edge of the text |
 | --- | --- | --- |
-| 1 Plain words | Green | `▏` |
-| 2 High school | Cyan | `▎` |
-| 3 Early college | Blue `#6CA8FF` | `▍` |
-| 4 Late college | Violet | `▌` |
-| 5 Professional | Pink `#FF7AD9` | `▊` |
+| 1 Elementary | Green | `▏` |
+| 2 Moderate | Cyan | `▎` |
+| 3 Advanced | Blue `#6CA8FF` | `▍` |
+| 4 Professional | Violet | `▌` |
+| 5 Elite | Pink `#FF7AD9` | `▊` |
 
-The level's colour is on the topic's name, the bar of squares, the edge of the text, and the lines
-at the top and bottom of the window. The edge also grows heavier, so depth shows without colour.
+The level's colour is on the topic's name, the name of the level, the edge of the text, and one end of
+the lines at the top and bottom of the window. The rest of those lines is quiet. The edge also grows heavier, so depth shows without colour.
 
 ## Shapes
 
@@ -51,17 +56,19 @@ at the top and bottom of the window. The edge also grows heavier, so depth shows
 - Text is at most 92 columns wide, however wide the window is.
 - Text, dim text and every colour used for words have a contrast of at least 5 to 1 on every
   background. Text to read has at least 12 to 1. A test checks this.
-- Nothing moves behind text. Movement is over in under a second, or stays at the edges.
+- Nothing at all moves while the learner reads, not even at the edges. Movement is over in under a
+  second, or belongs to waiting.
+- The margins hold one thin circuit line on each side, and are otherwise empty.
+- Only words can be marked and copied. Edges, buttons, progress marks and margins cannot. Lines of a
+  paragraph are joined up again in the copy.
 - Colour is never the only sign of anything. There is always a word, a mark or a shape too.
 
 ## Few colours and small windows
 
-- With 256 colours, each shade becomes the nearest one there is.
-- With 16, the terminal's own background is used, and each colour becomes its nearest basic one.
+- With `256`, each shade becomes the nearest one there is.
 - With none, bold, reversed text, marks and words carry everything. The margins stay empty.
 - Under 14 rows, the lines at the top and bottom make way for text.
-- In narrow windows the app's name goes first, then the long menu names, then all but the open
-  screen's name. The level always stays.
+- In narrow windows the app's name goes first, then all but the open screen's name.
 - Under 24 columns or 6 rows, the app asks for a bigger window.
 
 `DATAJACK_COLORS` set to `full`, `256`, `16` or `none` overrides what the app works out for itself.
@@ -71,11 +78,10 @@ at the top and bottom of the window. The edge also grows heavier, so depth shows
 | When | What | Lasts |
 | --- | --- | --- |
 | Starting | A cable plugs in, and signs fly together into the name | 2.6 s |
-| Waiting | Cells light up in a brain, in the level's colour | As long as it takes |
+| Waiting | One solid colour fills up over a row of dots. Nothing else on it moves or flashes | As long as it takes |
 | New text | Letters decode out of noise, top to bottom | 0.7 s |
 | Going deeper, or simpler | The page sinks past the level's name, or rises | 0.65 s |
 | Another screen | It sweeps in behind a bright, ragged edge | 0.28 s |
 | A right answer | A green ring of sparks | 0.9 s |
-| Always | A spark runs along the frame, and cells in the margins wake now and then | |
 
 Any key ends a movement at once.

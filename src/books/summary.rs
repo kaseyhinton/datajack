@@ -3,16 +3,16 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, mpsc};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::{FileProblem, LibraryProblem};
 use crate::claude::{Cancel, Claude, Model, Problem, Progress, Request, WebPage};
 use crate::teach::research::{Cited, Research, cited_schema};
-use crate::teach::{keep_sentences, shaped, tidy};
+use crate::teach::{Level, count_words, keep_sentences, shaped, tidy};
 
 /// What a summary was made from.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MadeFrom {
     /// The full text, from Project Gutenberg.
     Library,
@@ -24,16 +24,19 @@ pub enum MadeFrom {
     Memory,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Summary {
     pub title: String,
     pub author: Option<String>,
     pub overview: String,
     pub ideas: Vec<Idea>,
     pub made_from: MadeFrom,
+    /// Who it was written for.
+    #[serde(default)]
+    pub level: Level,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Idea {
     /// The idea in a few words.
     pub idea: String,
@@ -65,12 +68,8 @@ impl From<Problem> for Trouble {
 pub const PART: usize = 100_000;
 /// Parts read at the same time.
 const AT_ONCE: usize = 4;
-/// Five minutes of reading at a calm 200 words a minute is 1,000 words. The overview stays
-/// well inside that, so there is time for the main ideas too.
-const MAX_OVERVIEW: usize = 500;
-
 /// Sites known for unofficial copies of books.
-const COPY_SITES: &[&str] = &[
+pub(crate) const COPY_SITES: &[&str] = &[
     "libgen.is",
     "libgen.rs",
     "libgen.li",
@@ -103,6 +102,7 @@ const COPY_SITES: &[&str] = &[
 #[derive(Debug, Clone, Default)]
 pub struct Summariser {
     claude: Claude,
+    level: Level,
 }
 
 #[derive(Deserialize)]
@@ -138,7 +138,16 @@ struct WebDraft {
 
 impl Summariser {
     pub fn new(claude: Claude) -> Self {
-        Summariser { claude }
+        Summariser {
+            claude,
+            level: Level::default(),
+        }
+    }
+
+    /// The same, writing for this level.
+    pub fn at(mut self, level: Level) -> Self {
+        self.level = level;
+        self
     }
 
     /// Sums up a book from its full text, all of it.
@@ -379,13 +388,31 @@ Set \"enough\" to false if you cannot find the book, if you cannot tell which bo
         } else {
             "- Use only the material below. Do not add facts, praise or opinions of your own."
         };
+        // With a limit from the learner, the overview gets three fifths of the words.
+        let limit = self.claude.word_limit();
+        let usual = self.level.max_overview();
+        let max_overview = limit.map_or(usual, |most| usual.min(most * 3 / 5));
+        let (low, high) = (max_overview / 2, max_overview * 4 / 5);
+        let ideas = match limit {
+            Some(0..150) => "2 or 3",
+            Some(150..400) => "3 to 5",
+            _ if self.level == Level::Elementary => "3 to 5",
+            _ => "5 to 8",
+        };
+        let whole = limit.map_or(String::new(), |most| {
+            format!(
+                "\n- Never write more than {} words in all, overview and ideas together.",
+                most * 9 / 10
+            )
+        });
+        let style = self.level.book_style();
         let prompt = format!(
             "Write a short summary of the book \"{title}\"{by} for someone who has not read it.
 
 How to write it:
-- \"overview\": 250 to 400 words, in short paragraphs with an empty line between them. Say what the book is about, then take the reader through it from start to end. Give the last third of the book its fair share, and say how it ends or what it concludes.
-- \"ideas\": the 5 to 8 main ideas of the book, most important first. For a story, these are its themes and what it shows about them. \"idea\" is the idea in at most ten words. \"detail\" is one or two sentences on what the book says about it.
-- Use plain, everyday words and short sentences. If you must use a special word, or a term the book invents, say what it means the first time.
+- \"overview\": {low} to {high} words, in short paragraphs with an empty line between them. Say what the book is about, then take the reader through it from start to end. Give the last third of the book its fair share, and say how it ends or what it concludes.
+- \"ideas\": the {ideas} main ideas of the book, most important first. For a story, these are its themes and what it shows about them. \"idea\" is the idea in at most ten words. \"detail\" is one or two sentences on what the book says about it.
+- {style}{whole}
 {rule}
 
 {material}"
@@ -396,7 +423,9 @@ How to write it:
         if !draft.known {
             return Err(Trouble::NotRemembered);
         }
-        let overview = keep_sentences(&tidy(&draft.overview), MAX_OVERVIEW);
+        let overview = keep_sentences(&tidy(&draft.overview), max_overview);
+        let mut left = limit.map_or(usize::MAX, |m| m.saturating_sub(count_words(&overview)));
+        let mut kept = 0;
         let ideas: Vec<Idea> = draft
             .ideas
             .iter()
@@ -406,6 +435,14 @@ How to write it:
             })
             .filter(|i| !i.idea.is_empty())
             .take(10)
+            // The most important idea always stays. The rest must fit the learner's limit.
+            .take_while(|i| {
+                let words = count_words(&i.idea) + count_words(&i.detail);
+                let fits = kept == 0 || words <= left;
+                left = left.saturating_sub(words);
+                kept += 1;
+                fits
+            })
             .collect();
         if overview.is_empty() || ideas.is_empty() {
             return Err(Problem::Other("The summary came back empty.".into()).into());
@@ -416,6 +453,7 @@ How to write it:
             overview,
             ideas,
             made_from,
+            level: self.level,
         })
     }
 }

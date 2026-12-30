@@ -1,11 +1,11 @@
 //! What an answer was made from, checked against what Claude really did.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::claude::{Reply, WebPage, same_page};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Research {
     /// Made from these web pages. Every one of them was opened.
     Pages(Vec<WebPage>),

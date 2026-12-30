@@ -67,6 +67,43 @@ it out when a topic has nothing to solve or do. At the higher levels, use fewer 
 **In the app:** "Problem: what is 15% of 80? Step 1: find 10%, which is 8, because..." Then "Now
 you try: what is 15% of 60?"
 
+## 4. Review games
+
+Added on 2026-12-29. Checked against abstracts and summaries, not the full papers.
+
+**Studies**
+
+- Blackout is what the students did in Roediger and Karpicke (2006), above: write down all they
+  remembered of a passage.
+- Dead Sector Recovery rests on Rowland (2014), above. Nothing was found that pools studies of filling gaps.
+- Fiechter and Benjamin (2018), [on recall with fewer and fewer letters](https://doi.org/10.3758/s13423-017-1366-9).
+  Where plain recall helped, this helped as well. Where plain recall did not, because the first learning was
+  poor, this still helped a lot. Tested on short items, not on words in a text.
+- Abel and Hänze (2019), [on choosing the joining words in a science text](https://doi.org/10.3389/fpsyg.2019.00199).
+  199 students. No gain overall on questions about ideas, and worse on questions about the text right
+  after. But they forgot less over two weeks, and those who filled the gaps well did better.
+- Asterhan and Schwarz (2007), [The effects of monological and dialogical argumentation](https://scholars.huji.ac.il/sites/default/files/christaasterhan/files/asterhan_schwarz_jep2007_preprint.pdf).
+  Arguing with another person helped more on a later test than arguing alone. **Nothing was found on
+  arguing with a computer**, so Firewall is less certain than the games above.
+- Kobayashi (2019), [on preparing to teach and teaching](https://doi.org/10.1111/jpr.12221). Over 28 studies,
+  teaching after preparing for it helped (g = 0.56), also with deeper understanding and after a delay, and more
+  when the listener could respond. A later one by the same author, over 39 studies, found less for teaching
+  overall ([g = 0.27, 2024](https://doi.org/10.1007/s10648-024-09871-4)). This is what Uplink rests on. Nothing
+  was looked up on teaching a computer.
+- Trojan has the least behind it. Only parts of the papers could be read. One found
+  [limited effects of examples with errors in them](https://dfki.de/fileadmin/user_upload/import/4361_MelisKriesell-AIED-2009.pdf)
+  in school maths, and that learners struggle to find errors without help. So Trojan shows which words are wrong
+  as soon as a lie is found, and always ends on the true line.
+- Latimier and others (2021), [on spacing out recall](https://doi.org/10.1007/s10648-020-09572-8).
+  Over 29 studies, recall spread over time beat recall in one go by a lot (g = 0.74). Waits that grow
+  were no better than equal ones (g = 0.03).
+
+**Rule:** play days after learning, before reading again. Start with few gaps, give a hint and an answer
+straight away, and add damage only after success.
+
+**The waits of 1, 3, 7, 21 and 60 days are our own choice.** They grow because that means fewer reviews,
+not because growing waits teach more.
+
 ## What to keep in mind
 
 - Outside maths, science and coding there is little proof for worked examples. DataJack offers one

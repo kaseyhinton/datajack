@@ -121,10 +121,10 @@ fn tidy_code(text: &str) -> String {
 
 fn how_many(level: Level) -> &'static str {
     match level {
-        Level::One | Level::Two => "3 to 6 small steps",
+        Level::Elementary | Level::Moderate => "3 to 6 small steps",
         // Guidance that is too fine gets in the way of someone who knows the subject.
-        Level::Three => "3 to 5 steps",
-        Level::Four | Level::Five => {
+        Level::Advanced => "3 to 5 steps",
+        Level::Professional | Level::Elite => {
             "2 to 4 larger steps, without the ones such a reader does in their head"
         }
     }
@@ -150,7 +150,7 @@ First decide whether the topic suits it. Maths, science with something to work o
 {}",
         about.level.number(),
         about.level.name(),
-        about.level.who(),
+        about.level.reader(),
         how_many(about.level),
         numbered(about)
     )

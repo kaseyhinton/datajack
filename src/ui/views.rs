@@ -1,26 +1,32 @@
 //! What each screen shows.
 
-use ratatui::style::Modifier;
+use ratatui::style::{Modifier, Style};
+use unicode_width::UnicodeWidthStr;
 
-use super::app::{Act, App, Screen};
+use super::app::{Act, App, Job, Screen, Section, Slot};
+use super::bar::{bar, guess};
 use super::books::LibraryState;
-use super::brain;
-use super::doc::{Button, Doc};
+use super::doc::{Button, Doc, clip};
 use super::motion::Motion;
-use super::practice_views;
+use super::{game_views, practice_views};
 use crate::books::{LibraryProblem, MadeFrom, Match, Summary, Trouble};
-use crate::claude::{Problem, Progress, Status, WebPage};
+use crate::claude::{Problem, Progress, Status, WebPage, Writer, forced_writer};
+use crate::history;
+use crate::settings::WORD_LIMITS;
 use crate::teach::{Explanation, Level, Research};
 
 /// Builds the current screen for a given width.
 pub fn build(app: &App, width: usize) -> Doc {
-    let mut doc = Doc::new(app.theme, width, app.focus);
+    let mut doc = Doc::new(app.theme, width, app.focus).spaced_for(app.view.height);
+    doc.pad();
     match app.screen {
-        Screen::Levels => levels(app, &mut doc),
+        Screen::Settings => settings(app, &mut doc),
+        Screen::Saved => saved(app, &mut doc),
         Screen::Books => books(app, &mut doc),
         Screen::AddFile => add_file(app, &mut doc),
         Screen::Quiz => practice_views::quiz(app, &mut doc),
         Screen::Example => practice_views::example(app, &mut doc),
+        Screen::Game => game_views::game(app, &mut doc),
         Screen::Setup => setup(app, &mut doc),
         Screen::Learn => learn(app, &mut doc),
     }
@@ -38,27 +44,61 @@ pub(super) fn button(app: &App, act: Act, label: &str) -> Button {
 /// The keys that work right now, for the bottom line.
 pub fn hints(app: &App) -> Vec<(&'static str, &'static str)> {
     let mut hints = Vec::new();
+    if app.focus == Act::Menu {
+        return vec![
+            ("Left/Right", "switch"),
+            ("Enter", "go in"),
+            ("Ctrl+Q", "quit"),
+        ];
+    }
     if app.waiting().is_some() {
         hints.push(("Esc", "stop"));
     } else if app.screen == Screen::AddFile {
         hints.extend([("Enter", "choose"), ("Esc", "back")]);
+    } else if app.focus.has_lines() {
+        hints.extend([("Enter", "new line"), ("Esc", "done")]);
+    } else if app.focus == Act::Words {
+        hints.push(("0-9", "most words"));
     } else {
         hints.push((
             "Enter",
-            if app.focus.is_input() {
-                "send"
-            } else {
-                "choose"
+            match app.focus {
+                Act::Fold(section) if app.is_folded(app.screen, section) => "open",
+                Act::Fold(_) => "fold",
+                act if act.is_input() => "send",
+                _ => "choose",
             },
         ));
     }
-    if matches!(app.screen, Screen::Quiz | Screen::Example) && app.waiting().is_none() {
+    let inside = matches!(app.screen, Screen::Quiz | Screen::Example | Screen::Game);
+    if inside && app.waiting().is_none() && !app.focus.has_lines() {
         hints.push(("Esc", "back"));
     }
-    if app.focus.is_item() {
+    if app.focus.is_item() || app.focus == Act::Words {
         hints.push(("Up/Down", "move"));
     }
-    hints.extend([("Tab", "next"), ("PgUp/PgDn", "scroll"), ("Ctrl+Q", "quit")]);
+    if matches!(app.focus, Act::Past(_)) {
+        hints.push(("Del", "remove"));
+    }
+    if app.has_session(app.screen) && !app.focus.is_input() {
+        hints.push(("o", "notes"));
+        if let Some(section) = app.section_here() {
+            let folded = app.is_folded(app.screen, section);
+            hints.push(("c", if folded { "open" } else { "fold" }));
+        }
+    }
+    let in_box = matches!(app.focus, Act::Notes | Act::FollowUp);
+    if app.is_following_up(app.screen) && !in_box {
+        hints.push(("Esc", "stop"));
+    } else if app.has_menu_on_esc() {
+        let back = app.tab() != app.screen;
+        hints.push(("Esc", if back { "saved list" } else { "menu" }));
+    }
+    hints.push(("Tab", "next"));
+    if app.view.lines > app.view.height {
+        hints.push(("PgUp/PgDn", "scroll"));
+    }
+    hints.push(("Ctrl+Q", "quit"));
     hints
 }
 
@@ -147,10 +187,12 @@ fn learn(app: &App, doc: &mut Doc) {
         app.hotkey(Act::Topic),
         "What do you want to learn about?",
         &app.topic,
-        "Type a topic or a question",
+        "Such as: black holes, or how do vaccines work?",
     );
+    doc.pad();
     doc.buttons(&[button(app, Act::Explain, "Explain it")]);
     doc.blank();
+    doc.pad();
 
     if app.waiting().is_some() {
         doc.anchor = doc.lines.len();
@@ -168,7 +210,10 @@ fn learn(app: &App, doc: &mut Doc) {
         }
         explanation(app, doc, e);
     } else if app.problem.is_none() {
-        doc.note("Anything goes: \"black holes\", \"How do vaccines work?\", \"jazz\".");
+        doc.heading("Who is learning?");
+        doc.pad();
+        levels(app, doc);
+        doc.note("What you learned before is under Saved, at the top.");
     }
 }
 
@@ -186,35 +231,217 @@ pub(super) fn trouble(app: &App, doc: &mut Doc, problem: &Problem) {
 
 fn explanation(app: &App, doc: &mut Doc, e: &Explanation) {
     let color = doc.theme.level(e.level);
-    doc.title(&e.title.to_uppercase(), color);
-    level_bar(doc, e.level);
-    let mut row = Vec::new();
-    if e.level.simpler().is_some() {
-        row.push(button(app, Act::Simpler, "Simpler version"));
+    if app.is_short(Screen::Learn) {
+        let about = format!("Level {} of 5: {}", e.level.number(), e.level.name());
+        let doubt = match e.research {
+            Research::Pages(_) => None,
+            _ => Some("Not researched on the web, so check anything important."),
+        };
+        recap(app, doc, &e.title, color, &about, doubt);
+        return;
     }
-    if e.level.deeper().is_some() {
-        row.push(button(app, Act::Deeper, "Go deeper"));
-    }
-    doc.buttons(&row);
-    if let Some(meaning) = &e.meaning {
+    let open = !app.is_folded(Screen::Learn, Section::Main);
+    let about = format!(
+        "Level {} of 5: {}, {} steps",
+        e.level.number(),
+        e.level.name(),
+        e.steps.len()
+    );
+    let main = Act::Fold(Section::Main);
+    doc.fold(main, open, &e.title.to_uppercase(), color, &about);
+    if open {
+        doc.pad();
+        let level = format!("Level {} of 5: {}", e.level.number(), e.level.name());
+        doc.styled(&level, color);
+        if let Some(meaning) = &e.meaning {
+            doc.blank();
+            doc.note(meaning);
+        }
         doc.blank();
-        doc.note(meaning);
+        practice_views::steps(app, doc, e);
+        doc.blank();
+        let mut row = Vec::new();
+        if e.level.simpler().is_some() {
+            row.push(button(app, Act::Simpler, "Simpler version"));
+        }
+        if e.level.deeper().is_some() {
+            row.push(button(app, Act::Deeper, "Go deeper"));
+        }
+        doc.buttons(&row);
+        doc.blank();
+        doc.pad();
+        sources(app, doc, &e.research);
+    }
+    doc.pad();
+    side(app, doc, Screen::Learn);
+}
+
+/// Only the short summary of a topic or a book, and the learner's notes.
+fn recap(app: &App, doc: &mut Doc, title: &str, color: Style, about: &str, doubt: Option<&str>) {
+    doc.title(&title.to_uppercase(), color);
+    doc.note(&format!("Short summary. {about}"));
+    if let Some(doubt) = doubt {
+        doc.styled(doubt, doc.theme.warn());
     }
     doc.blank();
-    practice_views::steps(app, doc, e);
+    let text = doc.theme.text();
+    let open = !app.is_folded(app.screen, Section::Main);
+    let hidden = "Hidden, so you can try to remember them first.";
+    doc.fold(
+        Act::Fold(Section::Main),
+        open,
+        "The main points",
+        text,
+        hidden,
+    );
+    if open {
+        doc.pad();
+        doc.new_text(|doc| {
+            for point in &app.side(app.screen).recap {
+                doc.marked("■ ", color, point, text);
+            }
+        });
+    }
     doc.blank();
-    sources(app, doc, &e.research);
+    doc.pad();
+    game_views::arcade(app, doc);
+    doc.buttons(&[button(app, Act::Compact, "Show everything")]);
+    doc.blank();
+    notes(app, doc, app.screen);
+}
+
+/// The learner's follow-up questions and notes, under a topic or a book.
+fn side(app: &App, doc: &mut Doc, screen: Screen) {
+    let side = app.side(screen);
+    let (action, text, warn) = (doc.theme.action(), doc.theme.text(), doc.theme.warn());
+    doc.blank();
+    for (i, exchange) in side.chat.iter().enumerate() {
+        doc.latest = Some(doc.lines.len());
+        let section = Section::FollowUp(i);
+        let open = !app.is_folded(screen, section);
+        let about = "Follow-up question";
+        doc.fold(Act::Fold(section), open, &exchange.question, text, about);
+        if open {
+            doc.pad();
+            doc.edged("▏", action, |doc| {
+                doc.text(&exchange.answer);
+                doc.pad();
+                let used = exchange.research.pages();
+                if used.is_empty() {
+                    doc.note("From what Claude knows. No web page was opened for this answer.");
+                }
+                links(app, doc, used, app.first_page(screen, i));
+            });
+            doc.pad();
+        }
+        doc.blank();
+    }
+    if let Some(job) = app.job(Slot::FollowUp(screen)) {
+        let border = action;
+        doc.card(&side.asked, border, |doc| {
+            loader(doc, job);
+            doc.blank();
+            doc.buttons(&[button(app, Act::StopAsking, "Stop")]);
+        });
+        doc.blank();
+        doc.pad();
+    }
+    if let Some(problem) = &side.problem {
+        let (what, next) = problem.message();
+        doc.styled(&format!("{what} {next}"), warn);
+        doc.pad();
+    }
+    doc.input(
+        Act::FollowUp,
+        app.hotkey(Act::FollowUp),
+        "Ask a follow-up question",
+        &side.question,
+        "Such as: why does that happen?",
+    );
+    if !app.is_following_up(screen) {
+        doc.pad();
+        doc.buttons(&[button(app, Act::Ask, "Ask")]);
+    }
+    doc.blank();
+    doc.pad();
+    notes(app, doc, screen);
+    if !app.is_following_up(screen) {
+        doc.blank();
+        let label = match side.recap.is_empty() {
+            true => "Make a short summary",
+            false => "Show the short summary",
+        };
+        doc.buttons(&[button(app, Act::Compact, label)]);
+    }
+}
+
+fn notes(app: &App, doc: &mut Doc, screen: Screen) {
+    let (side, text) = (app.side(screen), doc.theme.text());
+    let open = !app.is_folded(screen, Section::Notes);
+    let notes = side.notes.text();
+    let first = notes.lines().find(|l| !l.trim().is_empty());
+    let about = clip(
+        first.unwrap_or("Nothing yet"),
+        doc.inner().saturating_sub(5),
+    );
+    let section = Act::Fold(Section::Notes);
+    doc.fold(section, open, "Your notes", text, &about);
+    if open {
+        doc.pad();
+        let hint = "Anything you want to remember. It is saved as you type.";
+        doc.input(Act::Notes, None, "", &side.notes, hint);
+    }
+}
+
+/// Topics and books from before.
+fn saved(app: &App, doc: &mut Doc) {
+    doc.title("Pick up where you left off", doc.theme.heading());
+    doc.blank();
+    if app.past.is_empty() {
+        doc.note("Nothing here yet. Every topic and book you open is kept here, with your notes and follow-up questions.");
+        doc.blank();
+    }
+    let now = history::now();
+    let due = app.past.iter().filter(|s| s.is_due(now)).count();
+    if due > 0 {
+        let what = if due == 1 {
+            "One is"
+        } else {
+            &format!("{due} are")
+        };
+        let good = doc.theme.good();
+        doc.styled(&format!("{what} ready for a review game."), good);
+        doc.blank();
+    }
+    for (i, session) in app.past.iter().enumerate() {
+        let color = doc.theme.text();
+        doc.item(Act::Past(i), session.title(), &session.about(now), color);
+    }
 }
 
 fn pages_used(app: &App, doc: &mut Doc, pages: &[WebPage]) {
-    let border = doc.theme.line();
-    doc.card("Where this came from", border, |doc| {
-        for (i, page) in pages.iter().enumerate() {
-            let act = Act::Page(i);
-            doc.link(act, app.hotkey(act), &page.name, &page.url);
-        }
-        doc.note("Choose a page to open it in your web browser.");
-    });
+    let (line, text) = (doc.theme.line(), doc.theme.text());
+    let open = !app.is_folded(app.screen, Section::Sources);
+    let count = pages.len();
+    let about = format!("{count} web page{}", if count == 1 { "" } else { "s" });
+    let section = Act::Fold(Section::Sources);
+    doc.fold(section, open, "Where this came from", text, &about);
+    if open {
+        doc.pad();
+        doc.edged("▏", line, |doc| {
+            links(app, doc, pages, 0);
+            doc.pad();
+            doc.note("Choose a page to open it in your web browser.");
+        });
+    }
+}
+
+/// Web pages to open. `first` is the place of the first one among all those on the screen.
+fn links(app: &App, doc: &mut Doc, pages: &[WebPage], first: usize) {
+    for (i, page) in pages.iter().enumerate() {
+        let act = Act::Page(first + i);
+        doc.link(act, app.hotkey(act), &page.name, &page.url);
+    }
 }
 
 /// The pages an answer was made from, or a clear mark that there are none.
@@ -232,36 +459,85 @@ fn sources(app: &App, doc: &mut Doc, research: &Research) {
     });
 }
 
-/// Shows how deep a level is, in its colour and in words.
-fn level_bar(doc: &mut Doc, level: Level) {
-    let deep = level.number() as usize;
-    doc.push(vec![
-        ("■".repeat(deep), doc.theme.level(level)),
-        ("□".repeat(5 - deep), doc.theme.line()),
-        (
-            format!(" Level {deep} of 5: {}", level.name()),
-            doc.theme.level(level),
-        ),
-    ]);
-}
-
+/// The five levels to choose from, with the one in use marked.
 fn levels(app: &App, doc: &mut Doc) {
-    doc.title("How deep do you want to go?", doc.theme.heading());
-    doc.blank();
-    doc.note("Each level adds more detail and more advanced words. Your choice is used for the next topic you enter. You can change it at any time.");
-    doc.blank();
-    for level in Level::ALL {
-        let mark = if level == app.settings.level {
-            "  (your level)"
+    let levels = Level::ALL.map(|l| {
+        let used = if l == app.settings.level {
+            " (in use)"
         } else {
             ""
         };
-        doc.item(
-            Act::Pick(level),
-            &format!("{} {}{mark}", level.number(), level.name()),
-            level.who(),
-            doc.theme.level(level),
+        let title = format!("{} {}{used}", l.number(), l.name());
+        (Act::Pick(l), title, l.who(), doc.theme.level(l))
+    });
+    doc.choices(&levels);
+}
+
+fn settings(app: &App, doc: &mut Doc) {
+    let color = doc.theme.action();
+    let name = |name: String, chosen: bool| match chosen {
+        true => format!("{name} (in use)"),
+        false => name,
+    };
+
+    doc.title("Who is learning?", doc.theme.heading());
+    doc.note("Used for the next topic or book.");
+    doc.blank();
+    levels(app, doc);
+
+    let length = match app.settings.most_words {
+        Some(most) => format!("at most {most} words"),
+        None => "set by the level".into(),
+    };
+    let about = format!(
+        "{} writes. Movement: {}. Length: {length}.",
+        app.settings.writer.name(),
+        app.settings.motion.title().to_lowercase()
+    );
+    let open = app.shows_more;
+    doc.fold(Act::More, open, "More settings", doc.theme.text(), &about);
+    if !open {
+        return;
+    }
+    doc.blank();
+
+    doc.title("Which Claude model should write?", doc.theme.heading());
+    doc.note("Haiku always reads long books first, to spare your plan.");
+    if let Some(forced) = forced_writer() {
+        let warn = doc.theme.warn();
+        let say = format!(
+            "DATAJACK_MODEL is set to \"{forced}\", so that is used whatever you choose here."
         );
+        doc.styled(&say, warn);
+    }
+    doc.blank();
+    let writers = Writer::ALL.map(|w| {
+        let title = name(w.name().to_string(), w == app.settings.writer);
+        (Act::Model(w), title, w.about(), color)
+    });
+    doc.choices(&writers);
+
+    doc.title("How much should move?", doc.theme.heading());
+    doc.blank();
+    let motions = Motion::ALL.map(|m| {
+        let title = name(m.title().to_string(), m == app.settings.motion);
+        (Act::Motion(m), title, m.about(), color)
+    });
+    doc.choices(&motions);
+
+    doc.title("How long may an answer be?", doc.theme.heading());
+    doc.note("The most words in an explanation, a follow-up answer or a book summary.");
+    let usual = "Empty: the level decides, from 150 words at level 1 to 700 at level 5";
+    doc.input(Act::Words, None, "", &app.words, usual);
+    let (good, warn) = (doc.theme.good(), doc.theme.warn());
+    match app.words_asked() {
+        Ok(None) => doc.note("No limit of your own. The level decides."),
+        Ok(Some(most)) => doc.styled(&format!("In use: at most {most} words."), good),
+        Err(()) => {
+            let (low, high) = (WORD_LIMITS.start(), WORD_LIMITS.end());
+            let say = format!("Type a number from {low} to {high}, or leave it empty.");
+            doc.styled(&say, warn);
+        }
     }
 }
 
@@ -288,8 +564,10 @@ fn books(app: &App, doc: &mut Doc) {
     if !b.needs_a_file() {
         row.push(button(app, Act::OwnFile, "Use my own file"));
     }
+    doc.pad();
     doc.buttons(&row);
     doc.blank();
+    doc.pad();
     doc.anchor = doc.lines.len();
     if app.waiting().is_some() {
         waiting(app, doc, &b.asked);
@@ -332,7 +610,7 @@ fn books(app: &App, doc: &mut Doc) {
     } else if let Some(summary) = &b.summary {
         book_summary(app, doc, summary);
     } else if b.trouble.is_none() {
-        doc.note("Classic books come free from Project Gutenberg, and you choose between a quick summary and a full read. For newer books, DataJack uses what the web says about them, or a file you add.");
+        doc.note("Classic books can be read in full, for free. For newer ones, DataJack uses what the web says about them, or a file you add.");
     }
 }
 
@@ -366,9 +644,37 @@ fn quick_or_full(app: &App, doc: &mut Doc, book: &Match) {
 }
 
 fn book_summary(app: &App, doc: &mut Doc, s: &Summary) {
-    doc.title(&s.title.to_uppercase(), doc.theme.heading());
+    let open = !app.is_folded(Screen::Books, Section::Main);
+    let by = s.author.as_ref().map(|a| format!("by {a}"));
+    if app.is_short(Screen::Books) {
+        let about = by.map_or("A book".into(), |by| format!("A book {by}"));
+        let doubt = match s.made_from {
+            MadeFrom::Memory => Some("From Claude's memory, not checked against the book."),
+            MadeFrom::Web(_) => Some("From web pages about the book, not the book itself."),
+            MadeFrom::Library | MadeFrom::File => None,
+        };
+        let color = doc.theme.heading();
+        recap(app, doc, &s.title, color, &about, doubt);
+        return;
+    }
+    let about = by.as_deref().unwrap_or("Summary");
+    let (main, color) = (Act::Fold(Section::Main), doc.theme.heading());
+    doc.fold(main, open, &s.title.to_uppercase(), color, about);
+    if open {
+        doc.pad();
+        summary_text(app, doc, s);
+    }
+    doc.pad();
+    side(app, doc, Screen::Books);
+}
+
+fn summary_text(app: &App, doc: &mut Doc, s: &Summary) {
     if let Some(author) = &s.author {
-        doc.note(&format!("by {author}"));
+        doc.note(&format!(
+            "by {author}. Level {} of 5: {}",
+            s.level.number(),
+            s.level.name()
+        ));
     }
     let (good, warn) = (doc.theme.good(), doc.theme.warn());
     match &s.made_from {
@@ -551,8 +857,51 @@ fn add_file(app: &App, doc: &mut Doc) {
 /// Shown while Claude works.
 pub(super) fn waiting(app: &App, doc: &mut Doc, title: &str) {
     let Some(job) = app.waiting() else { return };
-    let seconds = job.started.elapsed().as_secs();
-    let doing = match &job.progress {
+    let border = doc.theme.action();
+    doc.card(title, border, |doc| {
+        loader(doc, job);
+        doc.blank();
+        doc.buttons(&[button(app, Act::Stop, "Stop")]);
+    });
+}
+
+/// What Claude is doing, for how long, and a bar.
+fn loader(doc: &mut Doc, job: &Job) {
+    let seconds = job.started.elapsed().as_secs_f32();
+    let mut right = format!("{}s", seconds as u64);
+    let full = match job.progress {
+        // The one kind of work where the app knows how much is left.
+        Progress::Reading(done, all) if all > 0 => {
+            right = format!("{}%  {right}", 100 * done / all);
+            done as f32 / all as f32
+        }
+        // For the rest, a guess from how long such work usually takes. No number goes with it.
+        _ => guess(
+            seconds,
+            match job.slot {
+                Slot::FollowUp(_) => 8.0,
+                Slot::Page(Screen::Learn) => 28.0,
+                _ => 15.0,
+            },
+        ),
+    };
+    let width = doc.inner();
+    let say = format!("> {}...", doing(&job.progress));
+    let say = clip(&say, width.saturating_sub(right.len() + 2));
+    let gap = width.saturating_sub(say.width() + right.len());
+    doc.push_plain(vec![
+        (say, doc.theme.heading()),
+        (" ".repeat(gap), doc.theme.text()),
+        (right, doc.theme.dim()),
+    ]);
+    doc.pad();
+    let row = bar(&doc.theme, full, width);
+    doc.push_plain(row);
+}
+
+/// What Claude is doing, in words for the learner.
+fn doing(progress: &Progress) -> String {
+    match progress {
         Progress::Thinking => "Getting ready to search the web".to_string(),
         Progress::Searching(words) => format!("Searching the web for: {words}"),
         Progress::Opening(url) => format!("Searching the web. Reading {}", site(url)),
@@ -561,45 +910,7 @@ pub(super) fn waiting(app: &App, doc: &mut Doc, title: &str) {
         Progress::Reading(done, all) => {
             format!("Reading the whole book: {done} of {all} parts done")
         }
-    };
-    let border = doc.theme.action();
-    doc.card(title, border, |doc| {
-        let motion = app.settings.motion;
-        let time = job.started.elapsed().as_secs_f32();
-        let time = match motion {
-            Motion::Full => Some(time),
-            Motion::Less => Some(time * 0.35),
-            Motion::Off => None,
-        };
-        let color = doc
-            .theme
-            .level(app.level_in_use())
-            .add_modifier(Modifier::BOLD);
-        // Room for the whole picture, the words and the button, or just a strip.
-        if app.view.height >= brain::HEIGHT + 12 && doc.inner() >= brain::WIDTH {
-            let gap = " ".repeat((doc.inner() - brain::WIDTH) / 2);
-            for mut row in brain::picture(&doc.theme, color, time) {
-                row.insert(0, (gap.clone(), doc.theme.text()));
-                doc.push(row);
-            }
-        } else {
-            let width = doc.inner();
-            doc.push(brain::strip(&doc.theme, color, time, width));
-        }
-        doc.blank();
-        let dots = match motion {
-            Motion::Off => 3,
-            _ => 1 + (job.started.elapsed().as_millis() / 400 % 3) as usize,
-        };
-        let dots = ".".repeat(dots);
-        doc.text(&format!("{doing}{dots}"));
-        doc.note(&format!(
-            "{seconds} second{}",
-            if seconds == 1 { "" } else { "s" }
-        ));
-        doc.blank();
-        doc.buttons(&[button(app, Act::Stop, "Stop")]);
-    });
+    }
 }
 
 /// The part of a web address that names the site.

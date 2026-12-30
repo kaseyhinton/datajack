@@ -5,7 +5,8 @@
 //! Steps: `type:text`, `key:name`, `wait:text` (up to 90 seconds), `gone:text`, `sleep:ms`,
 //! `size:WxH`, `shot:name` (prints the screen, and saves it with its colours as a web page),
 //! `snap:name` (the same, with no pause first), `lag:count` (times letters from key to screen).
-//! With `early` as the first step, it does not wait for the opening to end.
+//! `drag:X,Y,X,Y` (marks text with the mouse, counted from 1), `click:X,Y`, `wheel:up` and `wheel:down`.
+//! Dragging copies to the real clipboard. With `early` as the first step, it does not wait for the opening to end.
 
 use std::io::{Read, Write};
 use std::num::NonZeroU16;
@@ -77,13 +78,34 @@ fn main() {
     let early = steps.first().is_some_and(|s| s == "early");
     if !early {
         // Past the opening.
-        wait("F1", true);
+        wait("Learn", true);
     }
     for step in &steps[usize::from(early)..] {
         let (what, value) = step.split_once(':').unwrap_or((step, ""));
         match what {
             "type" => send(value.as_bytes()),
             "key" => send(key(value)),
+            "drag" => {
+                let at: Vec<u16> = value.split(',').map(|n| n.parse().unwrap()).collect();
+                let [x, y, to_x, to_y] = at[..] else {
+                    panic!("drag needs four numbers")
+                };
+                // Down, along, and up again, as a terminal reports the left button.
+                for (button, x, y, end) in
+                    [(0, x, y, 'M'), (32, to_x, to_y, 'M'), (0, to_x, to_y, 'm')]
+                {
+                    send(format!("\x1b[<{button};{x};{y}{end}").as_bytes());
+                    std::thread::sleep(Duration::from_millis(30));
+                }
+            }
+            "click" => {
+                let (x, y) = value.split_once(',').expect("click needs two numbers");
+                send(format!("\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m").as_bytes());
+            }
+            "wheel" => send(match value {
+                "up" => b"\x1b[<64;20;10M",
+                _ => b"\x1b[<65;20;10M",
+            }),
             "wait" => wait(value, true),
             "gone" => wait(value, false),
             "sleep" => std::thread::sleep(Duration::from_millis(value.parse().unwrap())),
@@ -188,6 +210,8 @@ fn key(name: &str) -> &'static [u8] {
         "f2" => b"\x1bOQ",
         "f3" => b"\x1bOR",
         "f4" => b"\x1bOS",
+        "f5" => b"\x1b[15~",
+        "delete" => b"\x1b[3~",
         "ctrl-q" => b"\x11",
         "ctrl-u" => b"\x15",
         _ => panic!("unknown key {name}"),
@@ -211,7 +235,11 @@ fn page(screen: &vt100::Screen) -> String {
             if cell.inverse() {
                 std::mem::swap(&mut fg, &mut bg);
             }
-            let weight = if cell.bold() { ";font-weight:bold" } else { "" };
+            let weight = match (cell.bold(), cell.dim()) {
+                (true, _) => ";font-weight:bold",
+                (_, true) => ";opacity:.55",
+                _ => "",
+            };
             let text = match cell.contents() {
                 "" => " ",
                 "<" => "&lt;",

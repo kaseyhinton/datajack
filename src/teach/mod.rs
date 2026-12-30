@@ -2,15 +2,27 @@
 
 mod example;
 mod explain;
+mod follow_up;
+mod games;
 mod level;
 mod quiz;
 pub(crate) mod research;
+mod trojan;
+mod uplink;
 
 pub use example::{Example, ExampleWriter, Move};
 pub use explain::{Explainer, Explanation, Step};
+pub use follow_up::{Exchange, Subject, Tutor};
+pub use games::Verdict as IceVerdict;
+pub use games::{
+    ATTACKS, Bank, Cartridge, Corrupted, Damage, Dumped, Game, GameMaster, HERE, LAYERS, LOST,
+    Layer, Recall, Recalled, Ruling, Source, Strike, percent,
+};
 pub use level::Level;
 pub use quiz::{Check, Question, Quizzer, Verdict};
 pub use research::Research;
+pub use trojan::{Lie, Statement, plant};
+pub use uplink::{Debrief, QUESTIONS, Response, Turn, signal};
 
 use serde::de::DeserializeOwned;
 

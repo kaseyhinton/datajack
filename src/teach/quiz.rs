@@ -164,7 +164,7 @@ fn reader(level: Level) -> String {
         "level {} of 5: {}. {}",
         level.number(),
         level.name(),
-        level.who()
+        level.reader()
     )
 }
 

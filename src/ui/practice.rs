@@ -1,6 +1,6 @@
 //! Reading step by step, quick questions, and the worked example.
 
-use super::app::{Act, App, Done, Goal, Screen};
+use super::app::{Act, App, Done, Goal, Screen, Section};
 use super::input::TextInput;
 use super::motion::Kind;
 use crate::claude::{Claude, Problem};
@@ -177,14 +177,15 @@ impl App {
         match self.screen {
             Screen::Quiz => self.practice.quiz.as_mut().map(|q| &mut q.input),
             Screen::Example => self.practice.lesson.as_mut().map(|l| &mut l.input),
+            Screen::Game => self.play.as_mut().map(|p| &mut p.input),
             _ => None,
         }
     }
 
     /// Starts afresh with a newly opened explanation.
     pub(super) fn reset_practice(&mut self) {
-        self.stop_job(Some(Screen::Quiz));
-        self.stop_job(Some(Screen::Example));
+        self.stop_job(Screen::Quiz);
+        self.stop_job(Screen::Example);
         let p = &mut self.practice;
         (p.step, p.quiz, p.lesson) = (0, None, None);
         (p.quiz_problem, p.lesson_problem) = (None, None);
@@ -291,6 +292,8 @@ impl App {
 
     fn open_step(&mut self, step: usize) {
         self.practice.step = step;
+        self.unfold(Screen::Learn, Section::Main);
+        self.touch(Screen::Learn);
         let acts = self.actions_on(Screen::Learn);
         // After the last step, Enter goes on to what comes next.
         let next = [Act::Next, Act::Example, Act::Questions];
@@ -304,7 +307,7 @@ impl App {
         };
         self.practice.quiz_problem = None;
         let quizzer = self.practice.quizzer.clone();
-        self.start(Some(Screen::Quiz), move |cancel, _| {
+        self.start(Screen::Quiz, move |cancel, _| {
             Done::Questions(quizzer.questions(&e, cancel, &mut |_| {}))
         });
         self.doing(Screen::Quiz, "Writing your questions");
@@ -341,7 +344,7 @@ impl App {
         let answer = quiz.input.text().trim().to_string();
         let quizzer = self.practice.quizzer.clone();
         self.practice.quiz_problem = None;
-        self.start(Some(Screen::Quiz), move |cancel, _| {
+        self.start(Screen::Quiz, move |cancel, _| {
             Done::Answer(quizzer.check(&e, &question, &answer, cancel, &mut |_| {}))
         });
         self.doing(Screen::Quiz, "Checking your answer");
@@ -376,7 +379,7 @@ impl App {
         };
         self.practice.lesson_problem = None;
         let writer = self.practice.writer.clone();
-        self.start(Some(Screen::Example), move |cancel, _| {
+        self.start(Screen::Example, move |cancel, _| {
             Done::Example(writer.write(&e, cancel, &mut |_| {}))
         });
         self.doing(Screen::Example, "Working out an example");

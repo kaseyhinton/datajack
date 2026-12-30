@@ -10,11 +10,12 @@ mod stream;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use find::find_claude;
@@ -37,6 +38,8 @@ pub enum Problem {
     NoConnection,
     /// The plan's limit is used up. Holds when it resets (seconds since 1970), if known.
     UsageLimit(Option<i64>),
+    /// The chosen model is not part of the learner's plan.
+    NeedsCredits,
     /// Claude's service is overloaded.
     Busy,
     /// The installed Claude Code does not know an option DataJack needs.
@@ -77,6 +80,10 @@ impl Problem {
                     next,
                 );
             }
+            Problem::NeedsCredits => (
+                "This model needs usage credits on top of your Claude plan.",
+                "Choose another model in Settings, then try again.",
+            ),
             Problem::Busy => (
                 "Claude is very busy right now.",
                 "Wait a minute, then try again.",
@@ -137,7 +144,7 @@ pub enum Progress {
 }
 
 /// A web page.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WebPage {
     pub name: String,
     pub url: String,
@@ -152,17 +159,63 @@ pub enum Model {
     Reader,
 }
 
-impl Model {
-    fn name(self) -> String {
-        let (var, default) = match self {
-            Model::Writer => ("DATAJACK_MODEL", "sonnet"),
-            Model::Reader => ("DATAJACK_READER_MODEL", "haiku"),
-        };
-        std::env::var(var)
-            .ok()
-            .filter(|m| !m.trim().is_empty())
-            .unwrap_or_else(|| default.into())
+/// The models the learner can choose to write for them, from light to heavy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Writer {
+    Haiku,
+    #[default]
+    Sonnet,
+    Opus,
+    Fable,
+}
+
+impl Writer {
+    pub const ALL: [Writer; 4] = [Writer::Haiku, Writer::Sonnet, Writer::Opus, Writer::Fable];
+
+    /// The short name Claude Code knows it by. It always means the newest version.
+    pub fn alias(self) -> &'static str {
+        match self {
+            Writer::Haiku => "haiku",
+            Writer::Sonnet => "sonnet",
+            Writer::Opus => "opus",
+            Writer::Fable => "fable",
+        }
     }
+
+    pub fn from_alias(alias: &str) -> Option<Writer> {
+        Writer::ALL.into_iter().find(|w| w.alias() == alias)
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Writer::Haiku => "Haiku",
+            Writer::Sonnet => "Sonnet",
+            Writer::Opus => "Opus",
+            Writer::Fable => "Fable",
+        }
+    }
+
+    pub fn about(self) -> &'static str {
+        match self {
+            Writer::Haiku => "The fastest, and the lightest on your Claude plan.",
+            Writer::Sonnet => "Fast and clever. A good choice for most topics.",
+            Writer::Opus => "Cleverer, but slower, and uses more of your plan.",
+            Writer::Fable => "For the hardest topics. Uses the most, and may need usage credits.",
+        }
+    }
+}
+
+/// A model named in the environment, which goes before any other choice.
+fn model_from_env(var: &str) -> Option<String> {
+    std::env::var(var).ok().filter(|m| !m.trim().is_empty())
+}
+
+/// The writer named by `DATAJACK_MODEL`, if it is set.
+pub fn forced_writer() -> Option<&'static str> {
+    static FORCED: OnceLock<Option<String>> = OnceLock::new();
+    FORCED
+        .get_or_init(|| model_from_env("DATAJACK_MODEL"))
+        .as_deref()
 }
 
 /// One request to Claude.
@@ -270,6 +323,10 @@ const SESSION_VARS: &[&str] = &[
 pub struct Claude {
     program: Option<PathBuf>,
     env: Vec<(String, String)>,
+    /// The learner's choice of writer. Every copy of this link shares it.
+    writer: Arc<AtomicU8>,
+    /// The most words the learner wants in an answer, shared in the same way. 0 is no limit.
+    most_words: Arc<AtomicUsize>,
 }
 
 impl Claude {
@@ -286,6 +343,41 @@ impl Claude {
                 .iter()
                 .map(|(k, v)| (k.to_string(), v.to_string()))
                 .collect(),
+            ..Self::default()
+        }
+    }
+
+    /// Has this model write everything from the next request on.
+    pub fn use_writer(&self, writer: Writer) {
+        // Counted from 1, so that 0 means nothing was chosen.
+        self.writer.store(writer as u8 + 1, Ordering::Relaxed);
+    }
+
+    /// Keeps every answer within this many words from the next request on.
+    pub fn limit_words(&self, most: Option<usize>) {
+        self.most_words.store(most.unwrap_or(0), Ordering::Relaxed);
+    }
+
+    /// The most words the learner wants in an answer, if they chose a limit.
+    pub fn word_limit(&self) -> Option<usize> {
+        Some(self.most_words.load(Ordering::Relaxed)).filter(|n| *n > 0)
+    }
+
+    /// A usual length, or the learner's limit if that is shorter.
+    pub fn at_most(&self, usual: usize) -> usize {
+        self.word_limit().map_or(usual, |most| most.min(usual))
+    }
+
+    fn model_name(&self, model: Model) -> String {
+        match model {
+            Model::Writer => forced_writer().map(str::to_string).unwrap_or_else(|| {
+                let at = self.writer.load(Ordering::Relaxed) as usize;
+                let chosen = at.checked_sub(1).and_then(|i| Writer::ALL.get(i));
+                chosen.copied().unwrap_or_default().alias().into()
+            }),
+            Model::Reader => {
+                model_from_env("DATAJACK_READER_MODEL").unwrap_or_else(|| "haiku".into())
+            }
         }
     }
 
@@ -374,7 +466,12 @@ impl Claude {
             "--verbose",
             "--include-partial-messages",
         ]);
-        cmd.args(["--model", &request.model.name(), "--system-prompt", SYSTEM]);
+        cmd.args([
+            "--model",
+            &self.model_name(request.model),
+            "--system-prompt",
+            SYSTEM,
+        ]);
         if request.web {
             cmd.args([
                 "--tools",
@@ -518,6 +615,7 @@ mod tests {
             Problem::NoConnection,
             Problem::UsageLimit(None),
             Problem::UsageLimit(Some(now() + 7200)),
+            Problem::NeedsCredits,
             Problem::Busy,
             Problem::TooOld,
             Problem::TookTooLong,

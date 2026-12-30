@@ -10,8 +10,9 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 - **Story #2, a reached usage limit.** It cannot be triggered on purpose without using up the
   plan. It is covered by a test with a made-up reply in the same form as the real events.
 
-- **Animations on a slow or remote connection.** Only tried on this computer. F4 turns them down or off.
+- **Animations on a slow or remote connection.** Only tried on this computer. Settings turns them down or off.
 - **Other systems.** Only built and run on Windows 11. The Mac and Linux parts are untested.
+- **Copying over a remote connection, or on Mac and Linux.** Only tried on Windows 11.
 - **A rare failed answer.** In one of about 40 live explanations Claude Code reported a failure
   without giving a reason. Ten more tries could not repeat it. The learner sees "Try again", and
   the app now keeps the reason if it happens again.
@@ -56,7 +57,7 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 
 ### Story #6: Write explanations at five levels of depth
 
-- [x] Five levels, from plain words (1) to professional (5)
+- [x] Five levels, from plain words (1) to professional (5). Since then renamed, see the end
 - [x] Each level has a one-line description of who it is for
 - [x] Each level adds detail the level below does not have (live, by reading the trial)
 - [x] Each level uses more advanced words than the level below (live, by reading the trial)
@@ -74,13 +75,13 @@ How each story stands. "Live" means seen working with the real Claude or the rea
 
 - [x] All the levels are shown, each with its one-line description (live, test)
 - [x] The chosen level is used for the next topic (live, test)
-- [x] A learner who has not chosen starts at level 1 (live, test)
+- [x] A learner who has not chosen starts at a level for anyone new (test)
 - [x] The level can be changed at any time (test: also while an explanation is being written)
 
 ### Story #9: Remember the learner's chosen level
 
 - [x] Still set after the app is closed and opened again (live, test)
-- [x] Level 1 is used if nothing is saved or it cannot be read (test: ten kinds of bad file)
+- [x] The usual level is used if nothing is saved or it cannot be read (test: twelve kinds of bad file)
 - [x] "Go deeper" does not change the saved level (live, test)
 
 ### Story #10: Research a topic on the web before explaining it
@@ -253,10 +254,48 @@ Trial: [trials/practice.md](trials/practice.md)
 
 ### Story #27: Animate waiting, reading and moving between screens
 
-- [x] Waiting shows a brain whose cells light up, or a row of cells in a small window (live, test)
+- [x] Waiting shows a loading bar of one colour that fills up (live, test). It replaced a
+  picture of a brain, which the learner found too much
 - [x] New text decodes, and any key shows it all at once (live, test)
 - [x] "Go deeper" dives and "Simpler version" rises (live, test)
 - [x] Changing screens and a right answer each have their own animation (live, test)
-- [x] Keys never lag: 40 letters typed while the brain moved took 10 ms each to show, 26 ms at the
+- [x] Keys never lag: 40 letters typed while the first waiting picture moved took 10 ms each to show, 26 ms at the
   slowest (live). Nothing typed is lost during an animation (test)
-- [x] F4 turns animation down or off, and the choice is remembered (live, test)
+- [x] Animation can be turned down or off in Settings, and the choice is remembered (live, test)
+
+### Added later, at the learner's request (not in the plan)
+
+- [x] Nothing moves in the background while reading (test)
+- [x] Matches the terminal's own colours and background (live)
+- [x] A calmer background: one still circuit line on each side (live)
+- [x] Past topics and books are kept and open again with everything in them (live, test)
+- [x] Notes on each topic and book, of more than one line (live, test)
+- [x] Follow-up questions on the open topic or book (live: a topic in under 4 seconds, test)
+- [x] Marking text takes only the words, and copies them at once (live, test)
+- [x] The learner picks the model (live: Haiku, Sonnet and Opus answer. Fable was refused, because
+  the plan it was tried on has no usage credits, test)
+- [x] A menu that works with Esc, the arrow keys and the mouse (live, test)
+- [x] Sections fold, and asking a follow-up folds what came before (live, test)
+- [x] Follow-up questions show the loading bar too (live, test)
+- [x] c folds the section the learner is in (test)
+- [x] The learner can limit the words in every answer (live, test)
+- [x] A topic or book can be compacted, and opens from Saved as its short summary (live, test)
+- [x] Esc from a saved topic goes back to the saved list (live, test)
+- [x] Empty lines around cards, boxes and the loading bar, in windows tall enough for them (live, test)
+- [x] `cargo install` gives two commands, `datajack` and `dj` (live)
+- [x] Three review games on what was compacted: Dead Sector Recovery, Blackout and Firewall (live with Haiku
+  and Sonnet, test)
+- [x] Saved shows what is due for review, and its main points start hidden (live, test)
+- [x] A story around the games, told by Hank, Patch and NULL, typed out like a terminal (live, test)
+- [x] The games ask about the short summary, or the full lesson if the learner wants (live, test)
+- [x] Dead Sector Recovery is prepared when compacting, and is played without Claude (live, test)
+- [x] Its words lose more letters with every file restored (live, test)
+- [x] Uplink: explaining what was compacted to a newcomer who asks questions (live, test)
+- [x] Trojan: finding false statements and putting them right, without Claude (live, test)
+- [x] Five new levels: Elementary, Moderate, Advanced, Professional and Elite (live at 1, 3 and 5 by reading; 2
+  and 4 only by length; test)
+- [x] Elementary is right for children on hard subjects (live with Sonnet: the Holocaust, making fireworks,
+  Frankenstein. Not tried with other models, or with real children)
+- [x] Levels and topics from before are carried over (test)
+- [x] Books are summed up for the level in use (live at level 1, test)
+- [x] Calmer screens: levels on the first screen, and what few people need starts closed (live, test)

@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use datajack::books::{FileReader, Library};
 use datajack::claude::Claude;
 use datajack::settings::Store;
+use datajack::teach::Level;
 use datajack::ui::{App, Colors, Motion, draw};
 use flate2::Compression;
 use flate2::write::GzEncoder;
@@ -88,8 +89,11 @@ impl Desk {
         app.books.shelves =
             Library::new(fresh_folder(), "http://127.0.0.1:9", "http://127.0.0.1:9");
         app.books.files = Some(FileReader::with_program(env!("CARGO_BIN_EXE_datajack")));
+        // Tests must never touch the real clipboard.
+        app.clipboard = |_| Ok(());
         // Tests of movement turn it back on.
         app.settings.motion = Motion::Off;
+        app.settings.level = Level::Elementary;
         Desk {
             app,
             terminal: Terminal::new(TestBackend::new(width, height)).unwrap(),

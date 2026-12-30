@@ -31,6 +31,7 @@ pub fn steps(app: &App, doc: &mut Doc, e: &Explanation) {
     if !after.is_empty() {
         doc.blank();
         doc.heading("What next?");
+        doc.pad();
         doc.buttons(&after);
         if !e.has_example {
             doc.note("There is nothing to solve in this topic, so it has no worked example.");
@@ -58,6 +59,7 @@ fn step_text(app: &App, doc: &mut Doc, e: &Explanation) {
         }
     } else if let Some(step) = e.steps.get(p.step) {
         progress(doc, "Step", p.step, count);
+        doc.pad();
         doc.heading(&step.title);
         doc.blank();
         doc.text(&step.text);
@@ -70,7 +72,7 @@ fn progress(doc: &mut Doc, what: &str, at: usize, count: usize) {
         .map(|i| if i <= at { "■" } else { "□" })
         .collect();
     let (color, dim) = (doc.theme.good(), doc.theme.dim());
-    doc.push(vec![
+    doc.push_plain(vec![
         (marks, color),
         (format!("  {what} {} of {count}", at + 1), dim),
     ]);
@@ -133,6 +135,7 @@ pub fn quiz(app: &App, doc: &mut Doc) {
         &quiz.input,
         "",
     );
+    doc.pad();
     doc.buttons(&[
         button(app, Act::CheckAnswer, "Check my answer"),
         button(app, Act::DontKnow, "I don't know"),
@@ -142,7 +145,9 @@ pub fn quiz(app: &App, doc: &mut Doc) {
         trouble(app, doc, problem);
     }
     doc.blank();
+    doc.pad();
     doc.note("The explanation is hidden, because remembering is what makes it stick.");
+    doc.pad();
     doc.buttons(&[button(app, Act::Leave, "Skip the questions")]);
 }
 
@@ -221,6 +226,7 @@ pub fn example(app: &App, doc: &mut Doc) {
         doc.new_text(|doc| doc.card("Now you try", border, |doc| doc.text(&x.yours)));
         doc.blank();
         doc.input(Act::Answer, None, "Your answer", &lesson.input, "");
+        doc.pad();
         doc.buttons(&[
             button(app, Act::Compare, "Compare with the correct answer"),
             button(app, Act::LookBack, "Look back at the steps"),

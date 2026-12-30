@@ -1,6 +1,6 @@
 //! What happens on the two book screens.
 
-use super::app::{Act, App, Done, Goal, Screen};
+use super::app::{Act, App, Done, Goal, Screen, Section, Slot};
 use super::input::TextInput;
 use super::motion::Kind;
 use super::picker::Picker;
@@ -160,6 +160,15 @@ impl App {
         } else {
             acts.extend((0..b.matches.len()).map(Act::Book));
         }
+        if self.is_short(Screen::Books) {
+            return;
+        }
+        if b.summary.is_some() {
+            acts.push(Act::Fold(Section::Main));
+            if self.is_folded(Screen::Books, Section::Main) {
+                return;
+            }
+        }
         if b.can_read_in_full() {
             acts.push(Act::FullRead);
         }
@@ -170,7 +179,9 @@ impl App {
         if !b.matches.is_empty() || b.offers_both() || from_library {
             acts.push(Act::LookOnWeb);
         }
-        acts.extend((0..b.pages().len()).map(Act::Page));
+        if b.summary.is_some() {
+            self.source_actions(Screen::Books, acts);
+        }
     }
 
     pub(super) fn file_actions(&self, acts: &mut Vec<Act>) {
@@ -272,12 +283,21 @@ impl App {
 
     /// Settles on a classic. Nothing is sent to Claude until the learner says how to sum it up.
     fn choose_book(&mut self, book: Match) {
+        self.put_away(Screen::Books);
         self.books.trouble = None;
         self.books.chosen = Some(book);
         self.point(Screen::Books, Act::QuickSummary, Goal::Anchor);
     }
 
     fn ask_for_book(&mut self, ask: Ask) {
+        // A full read after a quick summary is still the same book, so its notes stay.
+        if matches!(ask, Ask::Take(_) | Ask::Quick(_)) {
+            self.keep_all();
+            self.stop_job(Slot::FollowUp(Screen::Books));
+        } else {
+            self.put_away(Screen::Books);
+        }
+        let level = self.settings.level;
         let b = &mut self.books;
         b.summary = None;
         b.trouble = None;
@@ -294,9 +314,9 @@ impl App {
         };
         b.ask = Some(ask.clone());
         let library = b.shelves.clone();
-        let summariser = b.summariser.clone();
+        let summariser = b.summariser.clone().at(level);
 
-        self.start(Some(Screen::Books), move |cancel, on| {
+        self.start(Screen::Books, move |cancel, on| {
             let from_library = |book: &Match, on: &mut dyn FnMut(Progress)| {
                 on(Progress::Doing("Fetching the book from Project Gutenberg"));
                 let text = library.text_of(book).map_err(Trouble::Library)?;
@@ -367,8 +387,11 @@ impl App {
                 self.books.summary = Some(*summary);
                 self.books.library = library;
                 self.books.matches.clear();
-                // A button that is always there, so the arrow keys scroll the summary.
-                self.point(Screen::Books, Act::GetSummary, Goal::Anchor);
+                self.book_side.outdate();
+                self.drop_game(Screen::Books);
+                self.keep(Screen::Books);
+                self.unfold(Screen::Books, Section::Main);
+                self.point(Screen::Books, Act::Fold(Section::Main), Goal::Anchor);
                 self.animate(Screen::Books, Kind::Decode);
             }
             Shelf::Trouble(trouble) => {
@@ -403,7 +426,7 @@ impl App {
             return;
         };
         self.books.file_problem = None;
-        self.start(Some(Screen::AddFile), move |cancel, _| {
+        self.start(Screen::AddFile, move |cancel, _| {
             Done::FileRead(reader.read(&path, cancel))
         });
         self.doing(Screen::AddFile, "Reading the file");

@@ -1,13 +1,13 @@
 //! Explains a topic.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::research::{Cited, HOW_TO_RESEARCH, Research, cited_schema};
 use super::{Level, count_words, keep_sentences, shaped, tidy};
 use crate::claude::{Cancel, Claude, Problem, Progress, Request};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Explanation {
     pub level: Level,
     /// The topic's name, spelled properly.
@@ -22,7 +22,7 @@ pub struct Explanation {
     pub research: Research,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Step {
     pub title: String,
     pub text: String,
@@ -106,8 +106,8 @@ impl Explainer {
         cancel: &Cancel,
         on_progress: &mut dyn FnMut(Progress),
     ) -> Result<Explanation, Problem> {
-        let max_words = level.max_words();
-        let request = Request::new(first_prompt(topic, level, simpler))
+        let max_words = self.claude.at_most(level.max_words());
+        let request = Request::new(first_prompt(topic, level, max_words, simpler))
             .schema(schema())
             .web();
         let mut reply = self.claude.ask(&request, cancel, on_progress)?;
@@ -179,8 +179,14 @@ fn steps_schema() -> serde_json::Value {
     })
 }
 
-fn first_prompt(topic: &str, level: Level, simpler: Option<&Explanation>) -> String {
-    let max = level.max_words();
+fn first_prompt(topic: &str, level: Level, max: usize, simpler: Option<&Explanation>) -> String {
+    // A few words split over many steps would say nothing in each.
+    let steps = match max {
+        0..80 => "1 or 2",
+        80..150 => "2 or 3",
+        150..200 if level > Level::Elementary => "3 or 4",
+        _ => level.steps(),
+    };
     let before = simpler.map_or(String::new(), |e| {
         format!(
             "
@@ -202,7 +208,7 @@ How to write for this level:
 
 How to write at every level:
 - Aim for {} to {} words in all, step names included. Never more than {max}.
-- Split it into {} steps. The learner sees one step at a time. Each step covers one main idea, and all the steps are about the same length.
+- Split it into {steps} steps. The learner sees one step at a time. Each step covers one main idea, and all the steps are about the same length.
 - Each step builds only on the steps before it. Never use an idea or a special word that a later step explains, and never point ahead.
 - The first step starts with one sentence that says what the topic is, or that answers the question.
 - Read in a row, without their names, the steps must flow as one explanation. Do not number them, and do not repeat an earlier step.
@@ -218,11 +224,10 @@ The learner's topic:
 </topic>{before}",
         level.number(),
         level.name(),
-        level.who(),
+        level.reader(),
         level.style(),
         max * 6 / 10,
         max * 8 / 10,
-        level.steps(),
     )
 }
 

@@ -5,7 +5,7 @@ mod common;
 use std::time::{Duration, Instant};
 
 use common::Desk;
-use datajack::ui::{Motion, Screen};
+use datajack::ui::{Act, Motion, Screen};
 use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 
 fn moving(env: &[(&str, &str)]) -> Desk {
@@ -47,16 +47,15 @@ fn any_key_shows_all_the_text_at_once() {
             .wait()
             .sees_no("LEVEL1 One small");
         // Enter does not also press the button the learner has not seen yet.
-        d.press(key)
-            .sees("LEVEL1 One small idea")
-            .sees("Step 1 of 3");
+        d.press(key).sees("LEVEL1 One small idea");
+        assert_eq!(d.app.practice.step, 0, "{key:?}");
     }
 }
 
 #[test]
 fn nothing_typed_is_lost_while_something_moves() {
     let mut d = moving(&[]);
-    d.press(KeyCode::F(3));
+    d.press(KeyCode::F(4));
     d.press(KeyCode::F(1));
     d.screen();
     assert!(d.app.effect.is_some(), "a screen is sweeping in");
@@ -75,12 +74,12 @@ fn going_deeper_dives_and_simpler_rises() {
         .screen();
     d.press(KeyCode::Char('d'));
     std::thread::sleep(Duration::from_millis(120));
-    d.sees("▼ ▼ ▼  LEVEL 2: High school");
+    d.sees("▼ ▼ ▼  LEVEL 2: Moderate");
     settle(&mut d);
     d.wait().press(KeyCode::Tab).screen();
     d.press(KeyCode::Char('s'));
     std::thread::sleep(Duration::from_millis(120));
-    d.sees("▲ ▲ ▲  LEVEL 1: Plain words");
+    d.sees("▲ ▲ ▲  LEVEL 1: Elementary");
     settle(&mut d);
     d.sees("LEVEL1 One small idea");
 }
@@ -98,26 +97,28 @@ fn a_right_answer_is_celebrated_and_a_wrong_one_is_not() {
 }
 
 #[test]
-fn the_waiting_picture_moves_unless_animation_is_off() {
-    for motion in Motion::ALL {
-        let mut d = Desk::new(&[("FAKE_DELAY", "900")]);
-        d.app.settings.motion = motion;
-        d.typed("topic").press(KeyCode::Enter).screen();
-        let brain = |d: &mut Desk| -> String {
-            d.screen()
-                .chars()
-                .filter(|c| matches!(c, '●' | '○' | '⠀'..='⣿'))
-                .collect()
-        };
-        let first = brain(&mut d);
-        assert!(first.contains('○'), "{motion:?}: there is a picture");
-        let mut moved = false;
-        for _ in 0..5 {
-            std::thread::sleep(Duration::from_millis(120));
-            moved |= brain(&mut d) != first;
-        }
-        assert_eq!(moved, motion != Motion::Off, "{motion:?}");
+fn the_bar_only_fills_up() {
+    let mut d = Desk::new(&[("FAKE_DELAY", "4000")]);
+    d.app.settings.motion = Motion::Full;
+    d.typed("topic").press(KeyCode::Enter);
+    let mut fullest = 0;
+    // Longer than the 2.6 seconds that the old bar took to flash.
+    for _ in 0..30 {
+        std::thread::sleep(Duration::from_millis(100));
+        let screen = d.screen();
+        let line = screen.lines().find(|l| l.contains("·····"));
+        let marks = line.expect("a bar").trim();
+        let marks = marks.trim_matches(|c| matches!(c, ' ' | '┏' | '┃' | '│'));
+        let full = marks.chars().take_while(|c| *c != '·').count();
+        assert!(marks.chars().skip(full).all(|c| c == '·'), "{marks}");
+        assert!(
+            marks.chars().take(full).all(|c| "█▉▊▋▌▍▎▏".contains(c)),
+            "{marks}"
+        );
+        assert!(full >= fullest, "it never goes back");
+        fullest = full;
     }
+    assert!(fullest > 5, "it fills: {fullest}");
 }
 
 #[test]
@@ -131,24 +132,28 @@ fn animation_can_be_turned_down_and_off_and_that_is_remembered() {
     };
     let mut d = open();
     assert_eq!(d.app.settings.motion, Motion::Full);
-    d.sees("Animation: full")
-        .press(KeyCode::F(4))
-        .sees("Animation: less")
-        .sees("turned down");
-    d.press(KeyCode::F(4))
-        .sees("Animation: off")
-        .sees("Nothing moves");
+    // All the choices fit on the screen at once.
+    d.press(KeyCode::F(4)).screen();
+    d.app.effect = None;
+    d.press(KeyCode::Char('m')).screen();
+    d.app.effect = None;
+    d.sees("Full (in use)").sees("Fable").sees("Elementary");
+    d.app.run(Act::Motion(Motion::Less));
+    d.app.focus = Act::Motion(Motion::Less);
+    d.sees("Less (in use)");
+    d.press(KeyCode::Down).press(KeyCode::Enter);
+    d.sees("Off (in use)").sees("no opening screen");
 
     let mut d = open();
-    d.sees("Animation: off");
+    assert_eq!(d.app.settings.motion, Motion::Off);
     d.app.open();
     assert!(d.app.opening.is_none(), "no opening either");
-    d.press(KeyCode::F(3));
+    d.press(KeyCode::F(4));
     assert!(
         d.app.effect.is_none() && d.app.next_frame().is_none(),
         "the screen lies still"
     );
-    assert_eq!(d.app.screen, Screen::Levels);
+    assert_eq!(d.app.screen, Screen::Settings);
 }
 
 #[test]

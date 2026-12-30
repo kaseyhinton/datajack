@@ -18,7 +18,7 @@ pub struct Stream {
     pending: HashMap<String, Option<String>>,
     /// Page titles seen in search results, by simplified address.
     titles: HashMap<String, String>,
-    limit: Option<Option<i64>>,
+    limit: Option<Problem>,
     give_up: Option<Problem>,
     result: Option<Value>,
 }
@@ -38,7 +38,11 @@ impl Stream {
             "rate_limit_event" => {
                 let info = &event["rate_limit_info"];
                 if info["status"] == "rejected" && info["isUsingOverage"] != true {
-                    self.limit = Some(info["resetsAt"].as_i64());
+                    self.limit = Some(match info["errorCode"].as_str() {
+                        // Not used up: this model is not part of the plan at all.
+                        Some("credits_required") => Problem::NeedsCredits,
+                        _ => Problem::UsageLimit(info["resetsAt"].as_i64()),
+                    });
                 }
                 None
             }
@@ -157,15 +161,15 @@ impl Stream {
     pub fn finish(self, complaints: &str) -> Result<Reply, Problem> {
         let Some(result) = self.result else {
             return Err(match self.limit {
-                Some(reset) => Problem::UsageLimit(reset),
+                Some(problem) => problem,
                 None => explain(complaints, None),
             });
         };
         let text = result["result"].as_str().unwrap_or_default().to_string();
         let failed = result["is_error"] == true || result["subtype"] != "success";
         if failed {
-            if let Some(reset) = self.limit {
-                return Err(Problem::UsageLimit(reset));
+            if let Some(problem) = self.limit {
+                return Err(problem);
             }
             // Some failures have no text, only a short code and a list of what went wrong.
             let code = format!("{} {}", result["subtype"], result["errors"]);

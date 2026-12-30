@@ -3,6 +3,8 @@
 mod common;
 
 use common::{Desk, fresh_folder, library};
+use datajack::teach::Level;
+use datajack::ui::{Act, Section};
 use ratatui::crossterm::event::{Event, KeyCode};
 
 fn books(env: &[(&str, &str)]) -> Desk {
@@ -44,10 +46,8 @@ fn a_quick_summary_is_marked_and_the_whole_book_can_still_be_read() {
     d.sees("Made from: Claude's memory, not checked against the book")
         .sees("As I remember it.")
         .sees_no("the full text, from");
-    // Get summary, Use my own file, Read the whole book.
-    d.press(KeyCode::Tab)
-        .press(KeyCode::Tab)
-        .sees("►[ Read the whole book ]");
+    // The head of the summary, then Read the whole book.
+    d.press(KeyCode::Tab).sees("►[ Read the whole book ]");
     d.press(KeyCode::Enter).wait();
     d.sees("Made from: the full text, from Project Gutenberg")
         .sees("The only story.")
@@ -113,9 +113,9 @@ fn a_book_that_is_not_in_the_library_comes_from_the_web() {
     d.typed("known book").press(KeyCode::Enter).wait();
     d.sees("KNOWN BOOK")
         .sees("Made from: web pages about the book, not the book itself");
-    d.sees("Where this came from")
-        .sees("The first page")
-        .sees_no("could not be reached");
+    d.sees("Where this came from").sees("1 web page");
+    d.app.run(Act::Fold(Section::Sources));
+    d.sees("The first page").sees_no("could not be reached");
     // The learner can also turn the library's matches down.
     d.press(KeyCode::Char('n')).press(KeyCode::Backspace);
     for _ in 0..12 {
@@ -251,4 +251,13 @@ fn a_book_screen_still_works_in_a_small_window() {
     d.press(KeyCode::Enter).sees("► Quick summary");
     d.press(KeyCode::Down).sees("► Full read");
     d.press(KeyCode::Enter).wait().sees("TWICE TOLD AGAIN");
+}
+
+#[test]
+fn a_book_is_summed_up_for_the_level_in_use() {
+    let mut d = books(&[]);
+    d.app.settings.level = Level::Elite;
+    d.typed("known book").press(KeyCode::Enter).wait();
+    d.sees("Level 5 of 5: Elite");
+    assert_eq!(d.app.books.summary.as_ref().unwrap().level, Level::Elite);
 }

@@ -19,7 +19,7 @@ fn read() -> Explanation {
         text: format!("About {n}."),
     };
     Explanation {
-        level: Level::Two,
+        level: Level::Moderate,
         title: "A topic".into(),
         meaning: None,
         steps: vec![step(1), step(2)],

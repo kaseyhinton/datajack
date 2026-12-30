@@ -121,3 +121,27 @@ fn the_overview_takes_under_five_minutes() {
     let (summary, _) = sum_up(&text, &[]);
     assert!(count_words(&summary.unwrap().overview) <= 500);
 }
+
+#[test]
+fn a_limit_on_words_covers_the_overview_and_the_ideas() {
+    let claude = Claude::with_program(common::fake_program(), &[("FAKE_CLAUDE", "write")]);
+    claude.limit_words(Some(60));
+    let text = "A short sentence of six words. ".repeat(60);
+    let summary = Summariser::new(claude)
+        .from_text(
+            "A Book",
+            None,
+            &text,
+            MadeFrom::File,
+            &Cancel::default(),
+            &mut |_| {},
+        )
+        .unwrap();
+    let ideas = summary
+        .ideas
+        .iter()
+        .map(|i| count_words(&i.idea) + count_words(&i.detail));
+    let words = count_words(&summary.overview) + ideas.sum::<usize>();
+    assert!(words <= 60, "{words}");
+    assert!(!summary.ideas.is_empty());
+}

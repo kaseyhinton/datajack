@@ -22,7 +22,7 @@ const CATALOG_LIFE: Duration = Duration::from_secs(7 * 24 * 3600);
 const TIME_LIMIT: Duration = Duration::from_secs(180);
 
 /// A book in the library.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Match {
     pub id: u32,
     /// Other editions of the same book, in case this one has no text.

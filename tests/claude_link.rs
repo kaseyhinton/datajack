@@ -126,6 +126,7 @@ fn failures_give_a_clear_reason() {
     let ask = |mode: &str| fake(mode).ask(&Request::new("hi"), &Cancel::default(), &mut |_| {});
     assert_eq!(ask("signed-out"), Err(Problem::NotSignedIn));
     assert_eq!(ask("limit"), Err(Problem::UsageLimit(Some(4102444800))));
+    assert_eq!(ask("credits"), Err(Problem::NeedsCredits));
     assert_eq!(ask("old"), Err(Problem::TooOld));
     assert!(matches!(ask("crash"), Err(Problem::Other(_))));
     let start = Instant::now();

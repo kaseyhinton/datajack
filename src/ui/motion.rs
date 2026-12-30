@@ -17,7 +17,7 @@ use super::theme::Theme;
 pub enum Motion {
     #[default]
     Full,
-    /// Only the picture shown while waiting, and slowly.
+    /// No effects, and an opening that lies still.
     Less,
     Off,
 }
@@ -37,19 +37,19 @@ impl Motion {
         Motion::ALL.into_iter().find(|m| m.name() == name)
     }
 
-    pub fn next(self) -> Motion {
+    pub fn title(self) -> &'static str {
         match self {
-            Motion::Full => Motion::Less,
-            Motion::Less => Motion::Off,
-            Motion::Off => Motion::Full,
+            Motion::Full => "Full",
+            Motion::Less => "Less",
+            Motion::Off => "Off",
         }
     }
 
     pub fn about(self) -> &'static str {
         match self {
-            Motion::Full => "Animation is full.",
-            Motion::Less => "Animation is turned down. Only the waiting picture moves.",
-            Motion::Off => "Animation is off. Nothing moves.",
+            Motion::Full => "New text decodes, and screens sweep in.",
+            Motion::Less => "No effects. The opening screen stays, but lies still.",
+            Motion::Off => "No effects, and no opening screen.",
         }
     }
 }
@@ -58,6 +58,8 @@ impl Motion {
 pub enum Kind {
     /// New text, letter by letter out of noise.
     Decode,
+    /// A message, typed out from its start.
+    Type,
     /// Going deeper: the screen sinks to the next level.
     Dive,
     /// Going simpler: the screen rises.
@@ -72,6 +74,7 @@ impl Kind {
     pub fn lasts(self) -> Duration {
         Duration::from_millis(match self {
             Kind::Decode => 700,
+            Kind::Type => 2400,
             Kind::Dive | Kind::Rise => 650,
             Kind::Switch => 280,
             Kind::Win => 900,
@@ -113,6 +116,7 @@ pub fn apply(kind: Kind, t: f32, before: Option<&Buffer>, stage: &mut Stage) {
     let before = before.filter(|b| b.area == stage.buffer.area);
     match kind {
         Kind::Decode => decode(t, stage),
+        Kind::Type => type_out(t, stage),
         Kind::Dive => slide(t, true, before, stage),
         Kind::Rise => slide(t, false, before, stage),
         Kind::Switch => sweep(t, before, stage),
@@ -163,6 +167,23 @@ fn decode(t: f32, stage: &mut Stage) {
                 cell.set_style(edge);
             }
         }
+    }
+}
+
+/// Letter by letter behind a cursor, at one steady speed. The edges of boxes are there at once.
+fn type_out(t: f32, stage: &mut Stage) {
+    let area = stage.fresh;
+    let buffer = &mut stage.buffer;
+    let letters: Vec<(u16, u16)> = (area.top()..area.bottom())
+        .flat_map(|y| (area.left()..area.right()).map(move |x| (x, y)))
+        .filter(|at| {
+            let mut signs = buffer[*at].symbol().chars();
+            signs.all(|c| !c.is_whitespace() && !('\u{2500}'..='\u{25FF}').contains(&c))
+        })
+        .collect();
+    let done = (t * letters.len() as f32) as usize;
+    for (i, at) in letters.into_iter().enumerate().skip(done) {
+        buffer[at].set_symbol(if i == done { "█" } else { " " });
     }
 }
 
@@ -318,7 +339,13 @@ mod tests {
 
     #[test]
     fn every_effect_ends_on_the_real_screen() {
-        for kind in [Kind::Decode, Kind::Dive, Kind::Rise, Kind::Switch] {
+        for kind in [
+            Kind::Decode,
+            Kind::Type,
+            Kind::Dive,
+            Kind::Rise,
+            Kind::Switch,
+        ] {
             assert_eq!(
                 text(&at(kind, 1.0, Some(&page("a")))),
                 text(&page("b")),
@@ -337,6 +364,15 @@ mod tests {
             text(&at(Kind::Decode, 0.5, None)).contains('b'),
             "half way, some are clear"
         );
+    }
+
+    #[test]
+    fn a_message_is_typed_from_its_start() {
+        let half = text(&at(Kind::Type, 0.5, None));
+        let end = text(&page("b"));
+        let typed = half.split('█').next().unwrap();
+        assert!(typed.len() > 100 && end.starts_with(typed));
+        assert!(half.ends_with(' ') && !half.contains("b11"));
     }
 
     #[test]
@@ -360,6 +396,7 @@ mod tests {
             Kind::Rise,
             Kind::Switch,
             Kind::Win,
+            Kind::Type,
         ] {
             for t in [0.0, 0.3, 0.99] {
                 at(kind, t, Some(&other));
