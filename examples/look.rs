@@ -5,6 +5,7 @@
 //! Steps: `type:text`, `key:name`, `wait:text` (up to 90 seconds), `gone:text`, `sleep:ms`,
 //! `size:WxH`, `shot:name` (prints the screen, and saves it with its colours as a web page),
 //! `snap:name` (the same, with no pause first), `lag:count` (times letters from key to screen).
+//! `film:name` (from here on, saves every change of the screen as a web page named after its milliseconds).
 //! `drag:X,Y,X,Y` (marks text with the mouse, counted from 1), `click:X,Y`, `wheel:up` and `wheel:down`.
 //! Dragging copies to the real clipboard. With `early` as the first step, it does not wait for the opening to end.
 
@@ -106,6 +107,7 @@ fn main() {
                 "up" => b"\x1b[<64;20;10M",
                 _ => b"\x1b[<65;20;10M",
             }),
+            "film" => film(screen.clone(), format!("{folder}/{value}")),
             "wait" => wait(value, true),
             "gone" => wait(value, false),
             "sleep" => std::thread::sleep(Duration::from_millis(value.parse().unwrap())),
@@ -163,6 +165,24 @@ fn main() {
         }
     }
     std::process::exit(0);
+}
+
+/// Saves the screen in the background, every time it has changed.
+fn film(screen: Shared, folder: String) {
+    std::fs::create_dir_all(&folder).unwrap();
+    let start = Instant::now();
+    std::thread::spawn(move || {
+        let mut last = String::new();
+        loop {
+            let now = page(screen.lock().unwrap().screen());
+            if now != last {
+                let at = start.elapsed().as_millis();
+                std::fs::write(format!("{folder}/{at:08}.html"), &now).unwrap();
+                last = now;
+            }
+            std::thread::sleep(Duration::from_millis(60));
+        }
+    });
 }
 
 /// The text on the screen, line by line.

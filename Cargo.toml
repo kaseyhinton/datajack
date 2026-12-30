@@ -2,6 +2,7 @@
 name = "datajack"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 rust-version = "1.89"
 description = "A terminal app that teaches any topic at the depth you choose, using Claude on your own computer."
 publish = false
